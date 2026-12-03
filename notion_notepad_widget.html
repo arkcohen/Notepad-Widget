@@ -50,6 +50,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 8px;
       padding: 6px 10px;
       background: var(--bg-toolbar);
@@ -63,6 +64,7 @@
     .topbar-right {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 6px;
     }
 
@@ -132,10 +134,11 @@
     /* Dropdown Menu Panel (Sticky Note Style) */
     .menu-dropdown {
       position: fixed;
-      top: 42px;
+      top: 44px;
       left: 10px;
       z-index: 60;
       width: 274px;
+      max-width: calc(100vw - 20px);
       max-height: calc(100vh - 76px);
       overflow-y: auto;
       background: #fef08a;
@@ -193,8 +196,8 @@
     /* Popover for Custom Icons & Links */
     .popover {
       position: fixed;
-      top: 42px;
-      right: 10px;
+      top: 44px;
+      left: 10px;
       z-index: 60;
       background: #ffffff;
       border: 1px solid var(--border-ui);
@@ -205,6 +208,7 @@
       flex-direction: column;
       gap: 7px;
       width: 250px;
+      max-width: calc(100vw - 20px);
     }
 
     .popover.open {
@@ -554,18 +558,12 @@
   </style>
 </head>
 <body>
-  <div id="app" class="widget-shell style-gray" style="--body-font: &quot;Caveat&quot;, &quot;Comic Sans MS&quot;, &quot;Bradley Hand&quot;, cursive, sans-serif; --body-size: 14px;">
+  <div id="app" class="widget-shell style-spiral" style="--body-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, Helvetica, Arial, sans-serif; --body-size: 14px;">
     <div class="topbar">
+      <!-- Quick buttons placed on the far left side -->
       <div class="topbar-left">
-        <button id="btnMenu" class="btn active" type="button" aria-expanded="false">
-          ☰ Menu
-        </button>
-        <input id="padTitle" class="title-input" type="text" value="Scratchpad" aria-label="Notepad Title">
-      </div>
-
-      <div class="topbar-right">
         <button id="btnQuickTheme" class="btn btn-lg" type="button" title="Cycle Notepad Theme">
-          Theme: <span id="quickThemeLabel">Light Gray</span>
+          Theme: <span id="quickThemeLabel">Spiral</span>
         </button>
         <button id="btnQuickSticky" class="btn btn-lg" type="button" title="Add Tiny Colored Sticky Note">
           + Sticky
@@ -573,7 +571,13 @@
         <button id="btnIconMenu" class="btn btn-lg" type="button" title="Paste or Upload Custom Icon">
           Icon
         </button>
+        <button id="btnMenu" class="btn active" type="button" aria-expanded="false">
+          ☰ Menu
+        </button>
+        <input id="padTitle" class="title-input" type="text" value="Scratchpad" aria-label="Notepad Title">
       </div>
+
+      <div class="topbar-right"></div>
     </div>
 
     <!-- Collapsible Dropdown Menu -->
@@ -582,10 +586,10 @@
         <span class="menu-label">Scratchpad &amp; Text</span>
         <div class="menu-grid">
           <button id="btnStyle" class="btn" type="button">
-            Style: <span id="styleLabel">Light Gray</span>
+            Style: <span id="styleLabel">Spiral</span>
           </button>
           <button id="btnFont" class="btn" type="button">
-            Font: <span id="fontLabel">Marker</span>
+            Font: <span id="fontLabel">Sans</span>
           </button>
           <button id="btnSize" class="btn" type="button">
             Size: <span id="sizeLabel">M</span>
@@ -653,473 +657,464 @@
     </div>
 
     <div id="canvasWrap" class="canvas-wrap">
-      <div id="editor" class="editor" contenteditable="true" spellcheck="true"><span class="tiny-sticky" style="background:#fed7aa;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button><br></span></div>
+      <div id="editor" class="editor" contenteditable="true" spellcheck="true"><span class="tiny-sticky" style="background:#fed7aa;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span>&nbsp; &nbsp; &nbsp; &nbsp;<span class="tiny-sticky" style="background:#fef08a;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#fef08a;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#bbf7d0;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#fed7aa;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#bbf7d0;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#fbcfe8;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span><span class="tiny-sticky" style="background:#e9d5ff;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span></div>
     </div>
 
     <div class="statusbar">
-      <span id="statsText">1 word • 3 chars</span>
+      <span id="statsText">16 words • 86 chars</span>
       <span>
-        <span id="saveStatus">Saved</span> • <span id="padBadge" class="pad-badge">pad: default</span>
+        <span id="saveStatus">Saving...</span> • <span id="padBadge" class="pad-badge">pad: default</span>
       </span>
     </div>
   </div>
 
   <script>
     (function () {
-      const params = new URLSearchParams(window.location.search);
-      const padId = (params.get("pad") || "default").trim() || "default";
-      const STORAGE_KEY = "notion_notepad_v3_" + padId;
-      const ICON_BANK_KEY = "notion_notepad_custom_icons_v1";
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const padId = (params.get("pad") || "default").trim() || "default";
+        const STORAGE_KEY = "notion_notepad_v3_" + padId;
+        const ICON_BANK_KEY = "notion_notepad_custom_icons_v1";
 
-      const STYLES = [
-        { id: "white", label: "White Page" },
-        { id: "gray", label: "Light Gray" },
-        { id: "legal", label: "Yellow Legal" },
-        { id: "spiral", label: "Spiral" },
-        { id: "cork", label: "Cork Board" },
-        { id: "whiteboard", label: "Whiteboard" }
-      ];
+        const STYLES = [
+          { id: "white", label: "White Page" },
+          { id: "gray", label: "Light Gray" },
+          { id: "legal", label: "Yellow Legal" },
+          { id: "spiral", label: "Spiral" },
+          { id: "cork", label: "Cork Board" },
+          { id: "whiteboard", label: "Whiteboard" }
+        ];
 
-      const FONTS = [
-        { id: "sans", label: "Sans", stack: 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' },
-        { id: "serif", label: "Serif", stack: 'Georgia, Cambria, "Times New Roman", Times, serif' },
-        { id: "mono", label: "Mono", stack: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' },
-        { id: "marker", label: "Marker", stack: '"Caveat", "Comic Sans MS", "Bradley Hand", cursive, sans-serif' }
-      ];
+        const FONTS = [
+          { id: "sans", label: "Sans", stack: 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' },
+          { id: "serif", label: "Serif", stack: 'Georgia, Cambria, "Times New Roman", Times, serif' },
+          { id: "mono", label: "Mono", stack: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' },
+          { id: "marker", label: "Marker", stack: '"Caveat", "Comic Sans MS", "Bradley Hand", cursive, sans-serif' }
+        ];
 
-      const SIZES = [
-        { label: "S", px: "12px" },
-        { label: "M", px: "14px" },
-        { label: "L", px: "17px" },
-        { label: "XL", px: "20px" }
-      ];
+        const SIZES = [
+          { label: "S", px: "12px" },
+          { label: "M", px: "14px" },
+          { label: "L", px: "17px" },
+          { label: "XL", px: "20px" }
+        ];
 
-      const HEADINGS = [
-        { tag: "P", label: "Body" },
-        { tag: "H1", label: "H1" },
-        { tag: "H2", label: "H2" },
-        { tag: "H3", label: "H3" }
-      ];
+        const HEADINGS = [
+          { tag: "P", label: "Body" },
+          { tag: "H1", label: "H1" },
+          { tag: "H2", label: "H2" },
+          { tag: "H3", label: "H3" }
+        ];
 
-      const COLORS = [
-        { name: "Black", hex: "#1f1e1c" },
-        { name: "Blue", hex: "#1d4ed8" },
-        { name: "Red", hex: "#dc2626" },
-        { name: "Green", hex: "#15803d" },
-        { name: "Purple", hex: "#7e22ce" },
-        { name: "Orange", hex: "#c2410c" }
-      ];
+        const COLORS = [
+          { name: "Black", hex: "#1f1e1c" },
+          { name: "Blue", hex: "#1d4ed8" },
+          { name: "Red", hex: "#dc2626" },
+          { name: "Green", hex: "#15803d" },
+          { name: "Purple", hex: "#7e22ce" },
+          { name: "Orange", hex: "#c2410c" }
+        ];
 
-      const STICKY_COLORS = [
-        "#fef08a",
-        "#fbcfe8",
-        "#bae6fd",
-        "#bbf7d0",
-        "#fed7aa",
-        "#e9d5ff"
-      ];
+        const STICKY_COLORS = [
+          "#fef08a",
+          "#fbcfe8",
+          "#bae6fd",
+          "#bbf7d0",
+          "#fed7aa",
+          "#e9d5ff"
+        ];
 
-      let state = {
-        title: "Scratchpad",
-        html: "",
-        styleIdx: 0,
-        fontIdx: 0,
-        sizeIdx: 1,
-        headingIdx: 0,
-        colorIdx: 0
-      };
-
-      let customIcons = [];
-      let savedRange = null;
-      const memoryFallback = {};
-
-      function readKey(key) {
-        try {
-          const raw = window.localStorage.getItem(key);
-          if (raw) return JSON.parse(raw);
-        } catch (e) {
-          if (memoryFallback[key]) return JSON.parse(memoryFallback[key]);
-        }
-        return null;
-      }
-
-      function writeKey(key, value) {
-        try {
-          window.localStorage.setItem(key, JSON.stringify(value));
-        } catch (e) {
-          memoryFallback[key] = JSON.stringify(value);
-        }
-      }
-
-      const appEl = document.getElementById("app");
-      const padTitleEl = document.getElementById("padTitle");
-      const editorEl = document.getElementById("editor");
-      const menuDropdownEl = document.getElementById("menuDropdown");
-      const linkPopoverEl = document.getElementById("linkPopover");
-      const linkUrlInputEl = document.getElementById("linkUrlInput");
-      const iconPopoverEl = document.getElementById("iconPopover");
-      const iconUrlInputEl = document.getElementById("iconUrlInput");
-      const iconFileInputEl = document.getElementById("iconFileInput");
-      const savedIconsGridEl = document.getElementById("savedIconsGrid");
-
-      function saveSelection() {
-        const sel = window.getSelection();
-        if (sel && sel.rangeCount > 0) {
-          const range = sel.getRangeAt(0);
-          if (editorEl.contains(range.commonAncestorContainer)) {
-            savedRange = range.cloneRange();
-          }
-        }
-      }
-
-      function restoreSelection() {
-        editorEl.focus();
-        if (savedRange) {
-          const sel = window.getSelection();
-          sel.removeAllRanges();
-          sel.addRange(savedRange);
-        }
-      }
-
-      function updateStats() {
-        const plain = (editorEl.innerText || "").replace(/\u00a0/g, " ").trim();
-        const words = plain ? plain.split(/\s+/).length : 0;
-        const chars = (editorEl.innerText || "").length;
-        document.getElementById("statsText").textContent = `${words} ${words === 1 ? "word" : "words"} • ${chars} chars`;
-      }
-
-      function renderCustomIcons() {
-        savedIconsGridEl.innerHTML = "";
-        if (!customIcons.length) {
-          const empty = document.createElement("span");
-          empty.style.gridColumn = "1 / -1";
-          empty.style.fontSize = "11px";
-          empty.style.color = "#6e6b63";
-          empty.textContent = "No custom icons saved yet.";
-          savedIconsGridEl.appendChild(empty);
-          return;
-        }
-
-        customIcons.forEach((src) => {
-          const tile = document.createElement("button");
-          tile.type = "button";
-          tile.className = "saved-icon-tile";
-          tile.title = "Insert Custom Icon";
-
-          const img = document.createElement("img");
-          img.src = src;
-          img.alt = "Custom icon";
-          tile.appendChild(img);
-
-          tile.addEventListener("click", () => {
-            insertCustomIconSrc(src);
-            iconPopoverEl.classList.remove("open");
-          });
-
-          savedIconsGridEl.appendChild(tile);
-        });
-      }
-
-      function saveCustomIcon(src) {
-        if (!src) return;
-        if (!customIcons.includes(src)) {
-          customIcons.unshift(src);
-          customIcons = customIcons.slice(0, 20);
-          writeKey(ICON_BANK_KEY, customIcons);
-          renderCustomIcons();
-        }
-      }
-
-      function insertCustomIconSrc(src) {
-        if (!src) return;
-        saveCustomIcon(src);
-        restoreSelection();
-        const safeSrc = src.replace(/"/g, "&quot;");
-        document.execCommand("insertHTML", false, `<img class="custom-icon" src="${safeSrc}" alt="icon" /> `);
-        saveSelection();
-        persist();
-      }
-
-      function addTinyStickyNote() {
-        const randomColor = STICKY_COLORS[Math.floor(Math.random() * STICKY_COLORS.length)];
-        restoreSelection();
-        const noteHtml = `<span class="tiny-sticky" contenteditable="true" style="background:${randomColor};"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span> `;
-        document.execCommand("insertHTML", false, noteHtml);
-        saveSelection();
-        persist();
-      }
-
-      function ensureStickyControls() {
-        editorEl.querySelectorAll(".tiny-sticky").forEach((sticky) => {
-          if (!sticky.querySelector(".sticky-del")) {
-            const delBtn = document.createElement("button");
-            delBtn.type = "button";
-            delBtn.className = "sticky-del";
-            delBtn.setAttribute("contenteditable", "false");
-            delBtn.title = "Delete sticky note";
-            delBtn.textContent = "×";
-            sticky.insertBefore(delBtn, sticky.firstChild);
-          }
-        });
-      }
-
-      function renderUI() {
-        const styleObj = STYLES[state.styleIdx] || STYLES[0];
-        const fontObj = FONTS[state.fontIdx] || FONTS[0];
-        const sizeObj = SIZES[state.sizeIdx] || SIZES[1];
-        const headingObj = HEADINGS[state.headingIdx] || HEADINGS[0];
-        const colorObj = COLORS[state.colorIdx] || COLORS[0];
-
-        STYLES.forEach((s) => appEl.classList.remove("style-" + s.id));
-        appEl.classList.add("style-" + styleObj.id);
-
-        const activeFontStack = styleObj.id === "whiteboard" && state.fontIdx === 0
-          ? FONTS[3].stack
-          : fontObj.stack;
-
-        appEl.style.setProperty("--body-font", activeFontStack);
-        appEl.style.setProperty("--body-size", sizeObj.px);
-
-        padTitleEl.value = state.title;
-        document.getElementById("styleLabel").textContent = styleObj.label;
-        document.getElementById("quickThemeLabel").textContent = styleObj.label;
-        document.getElementById("fontLabel").textContent = styleObj.id === "whiteboard" && state.fontIdx === 0 ? "Marker" : fontObj.label;
-        document.getElementById("sizeLabel").textContent = sizeObj.label;
-        document.getElementById("headingLabel").textContent = headingObj.label;
-        document.getElementById("colorSwatch").style.background = colorObj.hex;
-        document.getElementById("colorLabel").textContent = colorObj.name;
-        document.getElementById("padBadge").textContent = `pad: ${padId}`;
-
-        updateStats();
-      }
-
-      function persist(label = "Saved") {
-        state.title = padTitleEl.value;
-        state.html = editorEl.innerHTML;
-        writeKey(STORAGE_KEY, state);
-        updateStats();
-        document.getElementById("saveStatus").textContent = label;
-      }
-
-      const loaded = readKey(STORAGE_KEY);
-      if (loaded) state = Object.assign({}, state, loaded);
-
-      const loadedIcons = readKey(ICON_BANK_KEY);
-      if (Array.isArray(loadedIcons)) customIcons = loadedIcons;
-
-      editorEl.innerHTML = state.html || "";
-      ensureStickyControls();
-      renderCustomIcons();
-      renderUI();
-
-      // Dropdown Menu Toggle
-      const btnMenu = document.getElementById("btnMenu");
-      btnMenu.addEventListener("click", (e) => {
-        e.stopPropagation();
-        iconPopoverEl.classList.remove("open");
-        linkPopoverEl.classList.remove("open");
-        const isOpen = menuDropdownEl.classList.toggle("open");
-        btnMenu.setAttribute("aria-expanded", String(isOpen));
-      });
-
-      // Custom Icon Popover Toggle
-      document.getElementById("btnIconMenu").addEventListener("click", (e) => {
-        e.stopPropagation();
-        saveSelection();
-        menuDropdownEl.classList.remove("open");
-        linkPopoverEl.classList.remove("open");
-        btnMenu.setAttribute("aria-expanded", "false");
-        iconPopoverEl.classList.toggle("open");
-        if (iconPopoverEl.classList.contains("open")) {
-          iconUrlInputEl.focus();
-        }
-      });
-
-      document.getElementById("btnInsertIconUrl").addEventListener("click", () => {
-        let url = iconUrlInputEl.value.trim();
-        if (!url) return;
-        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-        insertCustomIconSrc(url);
-        iconUrlInputEl.value = "";
-        iconPopoverEl.classList.remove("open");
-      });
-
-      iconFileInputEl.addEventListener("change", (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = function (ev) {
-          if (typeof ev.target.result === "string") {
-            insertCustomIconSrc(ev.target.result);
-            iconPopoverEl.classList.remove("open");
-          }
+        let state = {
+          title: "Scratchpad",
+          html: "",
+          styleIdx: 0,
+          fontIdx: 0,
+          sizeIdx: 1,
+          headingIdx: 0,
+          colorIdx: 0
         };
-        reader.readAsDataURL(file);
-        e.target.value = "";
-      });
 
-      // Tiny Sticky Note Buttons (Top Bar & Menu)
-      document.getElementById("btnQuickSticky").addEventListener("click", () => {
-        addTinyStickyNote();
-      });
+        let customIcons = [];
+        let savedRange = null;
+        const memoryFallback = {};
 
-      document.getElementById("btnAddStickyMenu").addEventListener("click", () => {
-        addTinyStickyNote();
-        menuDropdownEl.classList.remove("open");
-        btnMenu.setAttribute("aria-expanded", "false");
-      });
-
-      // Style, Font, Size, Heading, Bold, Color, Link, Clear
-      function cycleStyle() {
-        state.styleIdx = (state.styleIdx + 1) % STYLES.length;
-        renderUI();
-        persist();
-      }
-
-      document.getElementById("btnQuickTheme").addEventListener("click", cycleStyle);
-      document.getElementById("btnStyle").addEventListener("click", cycleStyle);
-
-      document.getElementById("btnFont").addEventListener("click", () => {
-        state.fontIdx = (state.fontIdx + 1) % FONTS.length;
-        renderUI();
-        persist();
-      });
-
-      document.getElementById("btnSize").addEventListener("click", () => {
-        state.sizeIdx = (state.sizeIdx + 1) % SIZES.length;
-        renderUI();
-        persist();
-      });
-
-      document.getElementById("btnHeading").addEventListener("click", () => {
-        restoreSelection();
-        state.headingIdx = (state.headingIdx + 1) % HEADINGS.length;
-        document.execCommand("formatBlock", false, HEADINGS[state.headingIdx].tag);
-        saveSelection();
-        renderUI();
-        persist();
-      });
-
-      document.getElementById("btnBold").addEventListener("click", () => {
-        restoreSelection();
-        document.execCommand("bold", false, null);
-        saveSelection();
-        persist();
-      });
-
-      document.getElementById("btnColor").addEventListener("click", () => {
-        restoreSelection();
-        state.colorIdx = (state.colorIdx + 1) % COLORS.length;
-        document.execCommand("foreColor", false, COLORS[state.colorIdx].hex);
-        saveSelection();
-        renderUI();
-        persist();
-      });
-
-      document.getElementById("btnLink").addEventListener("click", (e) => {
-        e.stopPropagation();
-        saveSelection();
-        menuDropdownEl.classList.remove("open");
-        btnMenu.setAttribute("aria-expanded", "false");
-        iconPopoverEl.classList.remove("open");
-        linkPopoverEl.classList.add("open");
-        linkUrlInputEl.value = "";
-        linkUrlInputEl.focus();
-      });
-
-      document.getElementById("btnApplyLink").addEventListener("click", () => {
-        let url = linkUrlInputEl.value.trim();
-        if (!url) return;
-        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
-        restoreSelection();
-        const sel = window.getSelection();
-        if (sel && sel.toString().length > 0) {
-          document.execCommand("createLink", false, url);
-        } else {
-          document.execCommand("insertHTML", false, `<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`);
+        // Safe storage reader with in-memory fallback when sandboxed
+        function readKey(key) {
+          try {
+            const raw = window.localStorage.getItem(key);
+            if (raw) return JSON.parse(raw);
+          } catch (e) {
+            if (memoryFallback[key]) return JSON.parse(memoryFallback[key]);
+          }
+          return null;
         }
-        linkPopoverEl.classList.remove("open");
-        saveSelection();
-        persist();
-      });
 
-      linkUrlInputEl.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          e.preventDefault();
-          document.getElementById("btnApplyLink").click();
-        }
-      });
-
-      document.getElementById("btnClear").addEventListener("click", () => {
-        editorEl.innerHTML = "";
-        savedRange = null;
-        persist("Cleared");
-        menuDropdownEl.classList.remove("open");
-        btnMenu.setAttribute("aria-expanded", "false");
-      });
-
-      padTitleEl.addEventListener("input", () => persist("Saved"));
-      editorEl.addEventListener("input", () => persist("Saved"));
-      editorEl.addEventListener("keyup", saveSelection);
-      editorEl.addEventListener("mouseup", () => {
-        saveSelection();
-        persist("Saved");
-      });
-
-      // Delete individual sticky note on click
-      editorEl.addEventListener("click", (e) => {
-        const delBtn = e.target.closest(".sticky-del");
-        if (delBtn) {
-          e.preventDefault();
-          e.stopPropagation();
-          const sticky = delBtn.closest(".tiny-sticky");
-          if (sticky) {
-            sticky.remove();
-            persist("Deleted sticky");
+        // Safe storage writer with in-memory fallback when sandboxed
+        function writeKey(key, value) {
+          try {
+            window.localStorage.setItem(key, JSON.stringify(value));
+          } catch (e) {
+            memoryFallback[key] = JSON.stringify(value);
           }
         }
-      });
 
-      // Strip external background colors when pasting so sticky notes retain their color
-      editorEl.addEventListener("paste", (e) => {
-        const clipboardData = e.clipboardData || window.clipboardData;
-        if (!clipboardData) return;
+        const appEl = document.getElementById("app");
+        const padTitleEl = document.getElementById("padTitle");
+        const editorEl = document.getElementById("editor");
+        const menuDropdownEl = document.getElementById("menuDropdown");
+        const linkPopoverEl = document.getElementById("linkPopover");
+        const linkUrlInputEl = document.getElementById("linkUrlInput");
+        const iconPopoverEl = document.getElementById("iconPopover");
+        const iconUrlInputEl = document.getElementById("iconUrlInput");
+        const iconFileInputEl = document.getElementById("iconFileInput");
+        const savedIconsGridEl = document.getElementById("savedIconsGrid");
 
-        const htmlData = clipboardData.getData("text/html");
-        const textData = clipboardData.getData("text/plain");
-
-        if (htmlData) {
-          e.preventDefault();
-          const temp = document.createElement("div");
-          temp.innerHTML = htmlData;
-          temp.querySelectorAll("*").forEach((el) => {
-            el.style.background = "";
-            el.style.backgroundColor = "";
-            el.removeAttribute("bgcolor");
-          });
-          document.execCommand("insertHTML", false, temp.innerHTML);
-          saveSelection();
-          persist("Saved");
-        } else if (textData) {
-          e.preventDefault();
-          document.execCommand("insertText", false, textData);
-          saveSelection();
-          persist("Saved");
+        // Save current selection range inside the editable pad
+        function saveSelection() {
+          const sel = window.getSelection();
+          if (sel && sel.rangeCount > 0) {
+            const range = sel.getRangeAt(0);
+            if (editorEl.contains(range.commonAncestorContainer)) {
+              savedRange = range.cloneRange();
+            }
+          }
         }
-      });
 
-      document.addEventListener("click", (e) => {
-        if (!menuDropdownEl.contains(e.target) && e.target !== btnMenu && !btnMenu.contains(e.target)) {
+        // Focus editor and restore saved range if available
+        function restoreSelection() {
+          editorEl.focus();
+          if (savedRange) {
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(savedRange);
+          }
+        }
+
+        // Recalculate word and character counts in the footer
+        function updateStats() {
+          const plain = (editorEl.innerText || "").replace(/\u00a0/g, " ").trim();
+          const words = plain ? plain.split(/\s+/).length : 0;
+          const chars = (editorEl.innerText || "").length;
+          document.getElementById("statsText").textContent = `${words} ${words === 1 ? "word" : "words"} • ${chars} chars`;
+        }
+
+        // Render saved custom icon buttons in the icon popover
+        function renderCustomIcons() {
+          savedIconsGridEl.innerHTML = "";
+          if (!customIcons.length) {
+            const empty = document.createElement("span");
+            empty.style.gridColumn = "1 / -1";
+            empty.style.fontSize = "11px";
+            empty.style.color = "#6e6b63";
+            empty.textContent = "No custom icons saved yet.";
+            savedIconsGridEl.appendChild(empty);
+            return;
+          }
+
+          customIcons.forEach((src) => {
+            const tile = document.createElement("button");
+            tile.type = "button";
+            tile.className = "saved-icon-tile";
+            tile.title = "Insert Custom Icon";
+
+            const img = document.createElement("img");
+            img.src = src;
+            img.alt = "Custom icon";
+            tile.appendChild(img);
+
+            tile.addEventListener("click", () => {
+              insertCustomIconSrc(src);
+              iconPopoverEl.classList.remove("open");
+            });
+
+            savedIconsGridEl.appendChild(tile);
+          });
+        }
+
+        // Persist a custom icon source into the user's icon bank
+        function saveCustomIcon(src) {
+          if (!src) return;
+          if (!customIcons.includes(src)) {
+            customIcons.unshift(src);
+            customIcons = customIcons.slice(0, 20);
+            writeKey(ICON_BANK_KEY, customIcons);
+            renderCustomIcons();
+          }
+        }
+
+        // Insert an inline custom icon image at the current cursor/selection
+        function insertCustomIconSrc(src) {
+          if (!src) return;
+          saveCustomIcon(src);
+          restoreSelection();
+          const safeSrc = src.replace(/"/g, "&quot;");
+          document.execCommand("insertHTML", false, `<img class="custom-icon" src="${safeSrc}" alt="icon" /> `);
+          saveSelection();
+          persist();
+        }
+
+        // Insert a tiny colored sticky note at the current cursor/selection
+        function addTinyStickyNote() {
+          const randomColor = STICKY_COLORS[Math.floor(Math.random() * STICKY_COLORS.length)];
+          restoreSelection();
+          const noteHtml = `<span class="tiny-sticky" contenteditable="true" style="background:${randomColor};"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span> `;
+          document.execCommand("insertHTML", false, noteHtml);
+          saveSelection();
+          persist();
+        }
+
+        // Ensure every sticky note has its non-editable delete button
+        function ensureStickyControls() {
+          editorEl.querySelectorAll(".tiny-sticky").forEach((sticky) => {
+            if (!sticky.querySelector(".sticky-del")) {
+              const delBtn = document.createElement("button");
+              delBtn.type = "button";
+              delBtn.className = "sticky-del";
+              delBtn.setAttribute("contenteditable", "false");
+              delBtn.title = "Delete sticky note";
+              delBtn.textContent = "×";
+              sticky.insertBefore(delBtn, sticky.firstChild);
+            }
+          });
+        }
+
+        // Apply active theme, font, size, and labels to the UI
+        function renderUI() {
+          const styleObj = STYLES[state.styleIdx] || STYLES[0];
+          const fontObj = FONTS[state.fontIdx] || FONTS[0];
+          const sizeObj = SIZES[state.sizeIdx] || SIZES[1];
+          const headingObj = HEADINGS[state.headingIdx] || HEADINGS[0];
+          const colorObj = COLORS[state.colorIdx] || COLORS[0];
+
+          STYLES.forEach((s) => appEl.classList.remove("style-" + s.id));
+          appEl.classList.add("style-" + styleObj.id);
+
+          const activeFontStack = styleObj.id === "whiteboard" && state.fontIdx === 0
+            ? FONTS[3].stack
+            : fontObj.stack;
+
+          appEl.style.setProperty("--body-font", activeFontStack);
+          appEl.style.setProperty("--body-size", sizeObj.px);
+
+          padTitleEl.value = state.title;
+          document.getElementById("styleLabel").textContent = styleObj.label;
+          document.getElementById("quickThemeLabel").textContent = styleObj.label;
+          document.getElementById("fontLabel").textContent = styleObj.id === "whiteboard" && state.fontIdx === 0 ? "Marker" : fontObj.label;
+          document.getElementById("sizeLabel").textContent = sizeObj.label;
+          document.getElementById("headingLabel").textContent = headingObj.label;
+          document.getElementById("colorSwatch").style.background = colorObj.hex;
+          document.getElementById("colorLabel").textContent = colorObj.name;
+          document.getElementById("padBadge").textContent = `pad: ${padId}`;
+
+          updateStats();
+        }
+
+        // Save title, HTML content, and style state
+        function persist(label = "Saved") {
+          state.title = padTitleEl.value;
+          state.html = editorEl.innerHTML;
+          writeKey(STORAGE_KEY, state);
+          updateStats();
+          document.getElementById("saveStatus").textContent = label;
+        }
+
+        const loaded = readKey(STORAGE_KEY);
+        if (loaded) state = Object.assign({}, state, loaded);
+
+        const loadedIcons = readKey(ICON_BANK_KEY);
+        if (Array.isArray(loadedIcons)) customIcons = loadedIcons;
+
+        if (state.html) {
+          editorEl.innerHTML = state.html;
+        }
+        ensureStickyControls();
+        renderCustomIcons();
+        renderUI();
+
+        // Dropdown Menu Toggle
+        const btnMenu = document.getElementById("btnMenu");
+        btnMenu.addEventListener("click", (e) => {
+          e.stopPropagation();
+          iconPopoverEl.classList.remove("open");
+          linkPopoverEl.classList.remove("open");
+          const isOpen = menuDropdownEl.classList.toggle("open");
+          btnMenu.setAttribute("aria-expanded", String(isOpen));
+        });
+
+        // Custom Icon Popover Toggle
+        document.getElementById("btnIconMenu").addEventListener("click", (e) => {
+          e.stopPropagation();
+          saveSelection();
+          menuDropdownEl.classList.remove("open");
+          linkPopoverEl.classList.remove("open");
+          btnMenu.setAttribute("aria-expanded", "false");
+          iconPopoverEl.classList.toggle("open");
+          if (iconPopoverEl.classList.contains("open")) {
+            iconUrlInputEl.focus();
+          }
+        });
+
+        document.getElementById("btnInsertIconUrl").addEventListener("click", () => {
+          let url = iconUrlInputEl.value.trim();
+          if (!url) return;
+          if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+          insertCustomIconSrc(url);
+          iconUrlInputEl.value = "";
+          iconPopoverEl.classList.remove("open");
+        });
+
+        iconFileInputEl.addEventListener("change", (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            if (typeof ev.target.result === "string") {
+              insertCustomIconSrc(ev.target.result);
+              iconPopoverEl.classList.remove("open");
+            }
+          };
+          reader.readAsDataURL(file);
+          e.target.value = "";
+        });
+
+        // Tiny Sticky Note Buttons (Top Bar & Menu)
+        document.getElementById("btnQuickSticky").addEventListener("click", () => {
+          addTinyStickyNote();
+        });
+
+        document.getElementById("btnAddStickyMenu").addEventListener("click", () => {
+          addTinyStickyNote();
           menuDropdownEl.classList.remove("open");
           btnMenu.setAttribute("aria-expanded", "false");
+        });
+
+        // Style, Font, Size, Heading, Bold, Color, Link, Clear
+        function cycleStyle() {
+          state.styleIdx = (state.styleIdx + 1) % STYLES.length;
+          renderUI();
+          persist();
         }
-        if (!iconPopoverEl.contains(e.target) && e.target.id !== "btnIconMenu") {
+
+        document.getElementById("btnQuickTheme").addEventListener("click", cycleStyle);
+        document.getElementById("btnStyle").addEventListener("click", cycleStyle);
+
+        document.getElementById("btnFont").addEventListener("click", () => {
+          state.fontIdx = (state.fontIdx + 1) % FONTS.length;
+          renderUI();
+          persist();
+        });
+
+        document.getElementById("btnSize").addEventListener("click", () => {
+          state.sizeIdx = (state.sizeIdx + 1) % SIZES.length;
+          renderUI();
+          persist();
+        });
+
+        document.getElementById("btnHeading").addEventListener("click", () => {
+          restoreSelection();
+          state.headingIdx = (state.headingIdx + 1) % HEADINGS.length;
+          document.execCommand("formatBlock", false, HEADINGS[state.headingIdx].tag);
+          saveSelection();
+          renderUI();
+          persist();
+        });
+
+        document.getElementById("btnBold").addEventListener("click", () => {
+          restoreSelection();
+          document.execCommand("bold", false, null);
+          saveSelection();
+          persist();
+        });
+
+        document.getElementById("btnColor").addEventListener("click", () => {
+          restoreSelection();
+          state.colorIdx = (state.colorIdx + 1) % COLORS.length;
+          document.execCommand("foreColor", false, COLORS[state.colorIdx].hex);
+          saveSelection();
+          renderUI();
+          persist();
+        });
+
+        document.getElementById("btnLink").addEventListener("click", (e) => {
+          e.stopPropagation();
+          saveSelection();
+          menuDropdownEl.classList.remove("open");
           iconPopoverEl.classList.remove("open");
-        }
-        if (!linkPopoverEl.contains(e.target) && e.target.id !== "btnLink") {
+          btnMenu.setAttribute("aria-expanded", "false");
+          linkPopoverEl.classList.toggle("open");
+          if (linkPopoverEl.classList.contains("open")) {
+            linkUrlInputEl.focus();
+          }
+        });
+
+        document.getElementById("btnApplyLink").addEventListener("click", () => {
+          let url = linkUrlInputEl.value.trim();
+          if (!url) return;
+          if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+          restoreSelection();
+          const sel = window.getSelection();
+          if (sel && sel.toString().length > 0) {
+            document.execCommand("createLink", false, url);
+          } else {
+            const safeUrl = url.replace(/"/g, "&quot;");
+            document.execCommand("insertHTML", false, `<a href="${safeUrl}" target="_blank" rel="noopener noreferrer">${safeUrl}</a> `);
+          }
+          saveSelection();
+          linkUrlInputEl.value = "";
           linkPopoverEl.classList.remove("open");
-        }
-      });
+          persist();
+        });
+
+        document.getElementById("btnClear").addEventListener("click", () => {
+          editorEl.innerHTML = "";
+          menuDropdownEl.classList.remove("open");
+          btnMenu.setAttribute("aria-expanded", "false");
+          persist("Cleared");
+        });
+
+        // Delete tiny sticky notes via × button
+        editorEl.addEventListener("click", (e) => {
+          const delBtn = e.target.closest(".sticky-del");
+          if (delBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const sticky = delBtn.closest(".tiny-sticky");
+            if (sticky) {
+              sticky.remove();
+              persist();
+            }
+            return;
+          }
+          saveSelection();
+        });
+
+        editorEl.addEventListener("keyup", saveSelection);
+        editorEl.addEventListener("input", () => {
+          ensureStickyControls();
+          saveSelection();
+          persist("Saving...");
+          clearTimeout(window.__notepadSaveTimer);
+          window.__notepadSaveTimer = setTimeout(() => persist("Saved"), 250);
+        });
+
+        padTitleEl.addEventListener("input", () => persist("Saved"));
+
+        // Close open popovers/menus on outside clicks
+        document.addEventListener("click", (e) => {
+          if (!menuDropdownEl.contains(e.target) && e.target !== btnMenu && !btnMenu.contains(e.target)) {
+            menuDropdownEl.classList.remove("open");
+            btnMenu.setAttribute("aria-expanded", "false");
+          }
+          if (!iconPopoverEl.contains(e.target) && !e.target.closest("#btnIconMenu")) {
+            iconPopoverEl.classList.remove("open");
+          }
+          if (!linkPopoverEl.contains(e.target) && !e.target.closest("#btnLink")) {
+            linkPopoverEl.classList.remove("open");
+          }
+        });
+      } catch (err) {
+        console.error("Notepad initialization error:", err);
+      }
     })();
   </script>
 
