@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Notion Notepad Widget</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
   <style>
     :root {
       --bg-app: #ffffff;
@@ -13,7 +15,7 @@
       --text-muted: #6e6b63;
       --accent: #2383e2;
       --accent-soft: rgba(35, 131, 226, 0.12);
-      --line-height: 22px;
+      --line-height: 24px;
       --body-font: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
       --body-size: 14px;
       --ink-color: #1f1e1c;
@@ -42,25 +44,26 @@
       background: var(--bg-app);
     }
 
-    /* Top Toolbar */
-    .toolbar {
+    /* Compact Top Bar */
+    .topbar {
+      position: relative;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       padding: 6px 10px;
       background: var(--bg-toolbar);
       border-bottom: 1px solid var(--border-ui);
-      flex-wrap: wrap;
       flex-shrink: 0;
       user-select: none;
+      z-index: 20;
     }
 
-    .toolbar-group {
+    .topbar-left,
+    .topbar-right {
       display: flex;
       align-items: center;
-      gap: 4px;
-      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .title-input {
@@ -71,13 +74,13 @@
       font-weight: 600;
       padding: 3px 6px;
       border-radius: 5px;
-      width: 130px;
+      width: 145px;
       outline: none;
     }
 
     .title-input:hover,
     .title-input:focus {
-      background: rgba(255, 255, 255, 0.7);
+      background: rgba(255, 255, 255, 0.75);
       border-color: var(--border-ui);
     }
 
@@ -86,8 +89,8 @@
       align-items: center;
       justify-content: center;
       gap: 4px;
-      height: 24px;
-      padding: 0 7px;
+      height: 25px;
+      padding: 0 8px;
       border: 1px solid var(--border-ui);
       border-radius: 5px;
       background: #ffffff;
@@ -97,6 +100,14 @@
       cursor: pointer;
       white-space: nowrap;
       transition: background 0.12s ease, border-color 0.12s ease;
+    }
+
+    .btn-lg {
+      height: 30px;
+      padding: 0 11px;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 6px;
     }
 
     .btn:hover {
@@ -118,21 +129,82 @@
       display: inline-block;
     }
 
-    /* Inline Popover for Links & Icons */
+    /* Dropdown Menu Panel (Sticky Note Style) */
+    .menu-dropdown {
+      position: fixed;
+      top: 42px;
+      left: 10px;
+      z-index: 60;
+      width: 274px;
+      max-height: calc(100vh - 76px);
+      overflow-y: auto;
+      background: #fef08a;
+      border: 1px solid #eab308;
+      border-top: 12px solid #fde047;
+      border-radius: 3px 3px 10px 3px;
+      box-shadow: 0 12px 26px rgba(0, 0, 0, 0.18), 0 2px 6px rgba(0, 0, 0, 0.08);
+      padding: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      transform: rotate(-0.6deg);
+    }
+
+    .menu-dropdown.open {
+      display: flex;
+    }
+
+    .menu-dropdown .btn {
+      background: rgba(255, 255, 255, 0.85);
+      border-color: rgba(161, 98, 7, 0.28);
+    }
+
+    .menu-dropdown .btn:hover {
+      background: #ffffff;
+    }
+
+    .menu-section {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(161, 98, 7, 0.3);
+    }
+
+    .menu-section:last-child {
+      padding-bottom: 0;
+      border-bottom: none;
+    }
+
+    .menu-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #713f12;
+    }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 5px;
+    }
+
+    /* Popover for Custom Icons & Links */
     .popover {
       position: fixed;
-      top: 40px;
-      right: 12px;
-      z-index: 50;
+      top: 42px;
+      right: 10px;
+      z-index: 60;
       background: #ffffff;
       border: 1px solid var(--border-ui);
       border-radius: 8px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14);
       padding: 8px;
       display: none;
       flex-direction: column;
-      gap: 6px;
-      min-width: 220px;
+      gap: 7px;
+      width: 250px;
     }
 
     .popover.open {
@@ -142,9 +214,11 @@
     .popover-row {
       display: flex;
       gap: 4px;
+      align-items: center;
     }
 
-    .popover input {
+    .popover input[type="url"],
+    .popover input[type="text"] {
       flex: 1;
       height: 26px;
       padding: 0 7px;
@@ -158,27 +232,35 @@
       border-color: var(--accent);
     }
 
-    .icon-grid {
+    .saved-icons-grid {
       display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 4px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      max-height: 120px;
+      overflow-y: auto;
     }
 
-    .icon-btn {
-      height: 28px;
-      border: 1px solid transparent;
-      border-radius: 5px;
-      background: #f7f6f3;
-      font-size: 14px;
-      cursor: pointer;
+    .saved-icon-tile {
+      height: 36px;
+      border: 1px solid var(--border-ui);
+      border-radius: 6px;
+      background: #faf9f6;
       display: flex;
       align-items: center;
       justify-content: center;
+      cursor: pointer;
+      padding: 4px;
     }
 
-    .icon-btn:hover {
+    .saved-icon-tile:hover {
       border-color: var(--accent);
       background: var(--accent-soft);
+    }
+
+    .saved-icon-tile img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
     }
 
     /* Canvas & Surface Styles */
@@ -187,7 +269,7 @@
       flex: 1;
       overflow-y: auto;
       overflow-x: hidden;
-      padding: 14px 18px 24px 18px;
+      padding: 14px 18px 28px 18px;
       background-color: #ffffff;
       transition: background-color 0.15s ease;
     }
@@ -202,67 +284,137 @@
       background-color: #ececef;
     }
 
-    /* 3. Yellow Legal (Slim College Ruled 22px + Red Margin) */
+    /* 3. Yellow Legal (Brown Top Header w/ Two Holes + Yellow Rules + Bottom-Right Page Curl) */
     .style-legal .canvas-wrap {
-      background-color: #fff3b0;
+      background-color: #fff68f;
       background-image:
-        linear-gradient(90deg, transparent 42px, rgba(217, 68, 68, 0.45) 42px, rgba(217, 68, 68, 0.45) 43px, transparent 43px),
+        radial-gradient(circle at 22% 17px, #e2e8f0 7px, rgba(0, 0, 0, 0.14) 7.5px, transparent 8px),
+        radial-gradient(circle at 78% 17px, #e2e8f0 7px, rgba(0, 0, 0, 0.14) 7.5px, transparent 8px),
+        linear-gradient(to bottom, #c58670 0px, #c58670 34px, #b4735d 34px, #b4735d 36px, transparent 36px),
+        linear-gradient(90deg, transparent 36px, rgba(234, 179, 8, 0.45) 36px, rgba(234, 179, 8, 0.45) 39px, transparent 39px),
         repeating-linear-gradient(
           to bottom,
           transparent 0px,
-          transparent 21px,
-          rgba(70, 110, 175, 0.25) 21px,
-          rgba(70, 110, 175, 0.25) 22px
+          transparent 22px,
+          rgba(234, 179, 8, 0.42) 22px,
+          rgba(234, 179, 8, 0.42) 24px
         );
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 24px;
+      background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, repeat-y;
+      background-position: 0 0, 0 0, 0 0, 0 0, 0 44px;
       background-attachment: local;
-      padding-left: 52px;
-    }
-
-    /* 4. Spiral Notebook (Left Spiral Rings + Slim College Ruled 22px) */
-    .style-spiral .canvas-wrap {
-      background-color: #ffffff;
-      background-image:
-        radial-gradient(circle at 14px 11px, #444 3px, transparent 3.5px),
-        linear-gradient(90deg, transparent 38px, rgba(217, 68, 68, 0.35) 38px, rgba(217, 68, 68, 0.35) 39px, transparent 39px),
-        repeating-linear-gradient(
-          to bottom,
-          transparent 0px,
-          transparent 21px,
-          rgba(85, 130, 200, 0.24) 21px,
-          rgba(85, 130, 200, 0.24) 22px
-        );
-      background-size: 28px 22px, 100% 100%, 100% 22px;
-      background-repeat: repeat-y, no-repeat, repeat;
-      background-attachment: local;
+      padding-top: 44px;
       padding-left: 48px;
+      padding-right: 48px;
+      padding-bottom: 42px;
+      box-shadow:
+        inset -42px -42px 24px -22px rgba(202, 138, 4, 0.35),
+        inset -16px -16px 10px -8px rgba(161, 98, 7, 0.22);
     }
 
-    /* 5. Cork Board */
-    .style-cork .canvas-wrap {
-      background-color: #c69563;
-      background-image:
-        radial-gradient(rgba(80, 45, 15, 0.22) 1px, transparent 0),
-        radial-gradient(rgba(255, 235, 195, 0.16) 1px, transparent 0);
-      background-size: 14px 14px;
-      background-position: 0 0, 7px 7px;
-      padding: 18px;
-    }
-
-    .style-cork .editor {
-      background: #fff48f;
-      color: #262210;
-      padding: 16px 18px;
-      border-radius: 3px;
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
-      min-height: calc(100% - 12px);
-      border-top: 10px solid #f7e359;
-    }
-
-    /* 6. Whiteboard */
-    .style-whiteboard .canvas-wrap {
+    /* 4. Spiral Notebook (Left Horizontal Spiral Wire Loops + Cyan Left Margin + Cyan Ruled Lines + Right Pink Band) */
+    .style-spiral .canvas-wrap {
       background-color: #f8fafc;
-      border: 8px solid #cbd5e1;
-      box-shadow: inset 0 0 0 2px #94a3b8;
+      background-image:
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 7px,
+          #9ca3af 7px,
+          #9ca3af 13px,
+          transparent 13px,
+          transparent 24px
+        ),
+        linear-gradient(90deg, transparent 38px, #38bdf8 38px, #38bdf8 43px, transparent 43px),
+        linear-gradient(90deg, transparent calc(100% - 26px), #fb7185 calc(100% - 26px), #fb7185 calc(100% - 20px), transparent calc(100% - 20px)),
+        repeating-linear-gradient(
+          to bottom,
+          transparent 0px,
+          transparent 22px,
+          rgba(56, 189, 248, 0.45) 22px,
+          rgba(56, 189, 248, 0.45) 24px
+        );
+      background-size: 18px 24px, 100% 100%, 100% 100%, 100% 24px;
+      background-repeat: repeat-y, no-repeat, no-repeat, repeat-y;
+      background-position: 6px 14px, 0 0, 0 0, 0 14px;
+      background-attachment: local;
+      padding-top: 14px;
+      padding-left: 52px;
+      padding-right: 36px;
+    }
+
+    /* 5. Cork Board (Warm Wood Frame + Hanging Cord & Hook + Soft Peach Cork + Decorative Pin & Accent) */
+    .style-cork .canvas-wrap {
+      position: relative;
+      background-color: #fbd19b;
+      background-image:
+        radial-gradient(circle at 28px 18px, #f472b6 7px, rgba(0, 0, 0, 0.12) 7.5px, transparent 8px),
+        radial-gradient(circle at calc(100% - 34px) calc(100% - 28px), #4ade80 12px, #22c55e 12.5px, transparent 13px),
+        radial-gradient(rgba(180, 105, 45, 0.18) 1.2px, transparent 0);
+      background-size: 100% 100%, 100% 100%, 18px 18px;
+      background-repeat: no-repeat, no-repeat, repeat;
+      border: 10px solid #dc9759;
+      box-shadow: inset 0 0 0 3px #e8ab6d;
+      padding: 20px 22px 28px 38px;
+      margin-top: 22px;
+    }
+
+    /* Top hanging string & hook matching the corkboard icon */
+    .style-cork .canvas-wrap::before {
+      content: "";
+      position: fixed;
+      top: 56px;
+      left: 50%;
+      width: 110px;
+      height: 22px;
+      transform: translateX(-50%);
+      background:
+        linear-gradient(24deg, transparent 47%, #d1d5db 48%, #d1d5db 52%, transparent 53%) left / 50% 100% no-repeat,
+        linear-gradient(-24deg, transparent 47%, #d1d5db 48%, #d1d5db 52%, transparent 53%) right / 50% 100% no-repeat;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .style-cork .canvas-wrap::after {
+      content: "";
+      position: fixed;
+      top: 52px;
+      left: 50%;
+      width: 10px;
+      height: 18px;
+      transform: translateX(-50%);
+      background: #78716c;
+      border-radius: 999px;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 6. Whiteboard (Soft Ice-Blue Surface + Slate Bottom Tray + Eraser Left & Blue Marker Right) */
+    .style-whiteboard .canvas-wrap {
+      background-color: #eef5fc;
+      background-image:
+        linear-gradient(90deg, #dbeafe 0px, #dbeafe 10px, transparent 10px),
+        linear-gradient(to top, #64748b 0px, #64748b 11px, #475569 11px, #475569 13px, transparent 13px),
+        linear-gradient(to top, #52525b 13px, #52525b 23px, #d6a17c 23px, #d6a17c 35px, transparent 35px),
+        linear-gradient(to top, #60a5fa 13px, #60a5fa 24px, transparent 24px),
+        linear-gradient(to top, #64748b 13px, #64748b 24px, transparent 24px);
+      background-size:
+        100% 100%,
+        100% 100%,
+        56px 100%,
+        50px 100%,
+        20px 100%;
+      background-position:
+        0 0,
+        0 0,
+        24px 0,
+        calc(100% - 22px) 0,
+        calc(100% - 54px) 0;
+      background-repeat: no-repeat;
+      border: none;
+      border-radius: 6px;
+      box-shadow: inset 0 0 0 1px #e2e8f0;
+      padding: 18px 22px 42px 24px;
     }
 
     /* Editable Body */
@@ -275,8 +427,14 @@
       word-wrap: break-word;
     }
 
+    .editor p,
+    .editor div {
+      margin: 0;
+      line-height: var(--line-height);
+    }
+
     .editor:empty::before {
-      content: "Highlight text to make a header, change color, bold, or add a link/icon...";
+      content: "Open Menu to change style, add tiny sticky notes, or insert custom icons...";
       color: #9b9890;
       pointer-events: none;
     }
@@ -308,10 +466,69 @@
       cursor: pointer;
     }
 
-    .editor .note-icon {
+    .editor .custom-icon {
       display: inline-block;
+      width: 1.15em;
+      height: 1.15em;
+      object-fit: contain;
+      vertical-align: -0.2em;
       margin: 0 2px;
-      user-select: all;
+    }
+
+    /* Tiny Inline Sticky Notes (works across all styles) */
+    .editor .tiny-sticky {
+      position: relative;
+      display: inline-block;
+      vertical-align: top;
+      min-width: 96px;
+      min-height: 48px;
+      max-width: 100%;
+      padding: 6px 20px 8px 8px;
+      margin: 3px 5px;
+      border-radius: 3px;
+      font-size: 12px;
+      line-height: 1.3;
+      color: #232018;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.16);
+      border-top: 6px solid rgba(0, 0, 0, 0.12);
+      outline: none;
+      resize: both;
+      overflow: auto;
+    }
+
+    .editor .tiny-sticky * {
+      background-color: transparent !important;
+    }
+
+    .editor .sticky-del {
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      width: 15px;
+      height: 15px;
+      border: none;
+      border-radius: 3px;
+      background: rgba(0, 0, 0, 0.12);
+      color: #232018;
+      font-size: 11px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 0.12s ease, background 0.12s ease;
+      user-select: none;
+    }
+
+    .editor .tiny-sticky:hover .sticky-del,
+    .editor .tiny-sticky:focus-within .sticky-del {
+      opacity: 1;
+    }
+
+    .editor .sticky-del:hover {
+      background: rgba(220, 38, 38, 0.85);
+      color: #ffffff;
     }
 
     /* Footer */
@@ -337,76 +554,110 @@
   </style>
 </head>
 <body>
-  <div id="app" class="widget-shell style-white">
-    <div class="toolbar">
-      <div class="toolbar-group">
-        <input id="padTitle" class="title-input" type="text" value="Scratchpad" aria-label="Notepad Title" />
-        <button id="btnStyle" class="btn" type="button" title="Cycle Notepad Style">
-          Style: <span id="styleLabel">White Page</span>
+  <div id="app" class="widget-shell style-gray" style="--body-font: &quot;Caveat&quot;, &quot;Comic Sans MS&quot;, &quot;Bradley Hand&quot;, cursive, sans-serif; --body-size: 14px;">
+    <div class="topbar">
+      <div class="topbar-left">
+        <button id="btnMenu" class="btn active" type="button" aria-expanded="false">
+          ☰ Menu
         </button>
-        <button id="btnFont" class="btn" type="button" title="Cycle Font Family">
-          <span id="fontLabel">Sans</span>
-        </button>
-        <button id="btnSize" class="btn" type="button" title="Cycle Base Body Text Size">
-          Size: <span id="sizeLabel">M</span>
-        </button>
+        <input id="padTitle" class="title-input" type="text" value="Scratchpad" aria-label="Notepad Title">
       </div>
 
-      <div class="toolbar-group">
-        <button id="btnHeading" class="btn" type="button" title="Format Selected Text as Header (Normal / H1 / H2 / H3)">
-          <span id="headingLabel">Body</span>
+      <div class="topbar-right">
+        <button id="btnQuickTheme" class="btn btn-lg" type="button" title="Cycle Notepad Theme">
+          Theme: <span id="quickThemeLabel">Light Gray</span>
         </button>
-        <button id="btnBold" class="btn" type="button" title="Bold Selected Text">
-          <strong>B</strong>
+        <button id="btnQuickSticky" class="btn btn-lg" type="button" title="Add Tiny Colored Sticky Note">
+          + Sticky
         </button>
-        <button id="btnColor" class="btn" type="button" title="Cycle Ink/Marker Color for Selection">
-          <span id="colorSwatch" class="color-dot" style="background:#1f1e1c;"></span>
-          <span id="colorLabel">Black</span>
-        </button>
-        <button id="btnLink" class="btn" type="button" title="Add or Edit Link on Selected Text">
-          Link
-        </button>
-        <button id="btnIcon" class="btn" type="button" title="Insert Icon">
+        <button id="btnIconMenu" class="btn btn-lg" type="button" title="Paste or Upload Custom Icon">
           Icon
         </button>
-        <button id="btnClear" class="btn" type="button" title="Clear Current Pad">
-          Clear
+      </div>
+    </div>
+
+    <!-- Collapsible Dropdown Menu -->
+    <div id="menuDropdown" class="menu-dropdown" role="menu">
+      <div class="menu-section">
+        <span class="menu-label">Scratchpad &amp; Text</span>
+        <div class="menu-grid">
+          <button id="btnStyle" class="btn" type="button">
+            Style: <span id="styleLabel">Light Gray</span>
+          </button>
+          <button id="btnFont" class="btn" type="button">
+            Font: <span id="fontLabel">Marker</span>
+          </button>
+          <button id="btnSize" class="btn" type="button">
+            Size: <span id="sizeLabel">M</span>
+          </button>
+          <button id="btnHeading" class="btn" type="button">
+            Type: <span id="headingLabel">Body</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <span class="menu-label">Selection Formatting</span>
+        <div class="menu-grid">
+          <button id="btnBold" class="btn" type="button">
+            <strong>B</strong> Bold Selection
+          </button>
+          <button id="btnColor" class="btn" type="button">
+            <span id="colorSwatch" class="color-dot" style="background:#1f1e1c;"></span>
+            <span id="colorLabel">Black</span>
+          </button>
+          <button id="btnLink" class="btn" type="button">
+            Add Link
+          </button>
+          <button id="btnAddStickyMenu" class="btn" type="button">
+            + Tiny Sticky Note
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-section">
+        <span class="menu-label">Pad Actions</span>
+        <button id="btnClear" class="btn" type="button">
+          Clear Current Pad
         </button>
       </div>
     </div>
 
     <!-- Link Popover -->
     <div id="linkPopover" class="popover" role="dialog" aria-label="Insert Link">
+      <span class="menu-label">Insert Link URL</span>
       <div class="popover-row">
-        <input id="linkUrlInput" type="url" placeholder="https://example.com" />
-        <button id="applyLinkBtn" class="btn active" type="button">Add</button>
+        <input id="linkUrlInput" type="url" placeholder="https://example.com">
+        <button id="btnApplyLink" class="btn active" type="button">Add</button>
       </div>
     </div>
 
-    <!-- Icon Popover -->
-    <div id="iconPopover" class="popover" role="dialog" aria-label="Insert Icon">
-      <div class="icon-grid">
-        <button class="icon-btn" type="button" data-icon="📌">📌</button>
-        <button class="icon-btn" type="button" data-icon="✅">✅</button>
-        <button class="icon-btn" type="button" data-icon="🔥">🔥</button>
-        <button class="icon-btn" type="button" data-icon="💡">💡</button>
-        <button class="icon-btn" type="button" data-icon="⭐">⭐</button>
-        <button class="icon-btn" type="button" data-icon="🚀">🚀</button>
-        <button class="icon-btn" type="button" data-icon="📝">📝</button>
-        <button class="icon-btn" type="button" data-icon="🎯">🎯</button>
-        <button class="icon-btn" type="button" data-icon="⚠️">⚠️</button>
-        <button class="icon-btn" type="button" data-icon="📅">📅</button>
-        <button class="icon-btn" type="button" data-icon="🔗">🔗</button>
-        <button class="icon-btn" type="button" data-icon="💬">💬</button>
+    <!-- Custom Icon Popover (Paste URL or Upload File) -->
+    <div id="iconPopover" class="popover" role="dialog" aria-label="Custom Icons">
+      <span class="menu-label">Paste Icon URL</span>
+      <div class="popover-row">
+        <input id="iconUrlInput" type="url" placeholder="https://.../icon.png">
+        <button id="btnInsertIconUrl" class="btn active" type="button">Use</button>
       </div>
+
+      <span class="menu-label">Or Upload Icon File</span>
+      <div class="popover-row">
+        <label class="btn" style="flex: 1; cursor: pointer;">
+          Upload PNG / SVG
+          <input id="iconFileInput" type="file" accept="image/*" style="display: none;">
+        </label>
+      </div>
+
+      <span class="menu-label">Saved Custom Icons</span>
+      <div id="savedIconsGrid" class="saved-icons-grid"><span style="grid-column: 1 / -1; font-size: 11px; color: rgb(110, 107, 99);">No custom icons saved yet.</span></div>
     </div>
 
     <div id="canvasWrap" class="canvas-wrap">
-      <div id="editor" class="editor" contenteditable="true" spellcheck="true"></div>
+      <div id="editor" class="editor" contenteditable="true" spellcheck="true"><span class="tiny-sticky" style="background:#fed7aa;"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button><br></span></div>
     </div>
 
     <div class="statusbar">
-      <span id="statsText">0 words • 0 chars</span>
+      <span id="statsText">1 word • 3 chars</span>
       <span>
         <span id="saveStatus">Saved</span> • <span id="padBadge" class="pad-badge">pad: default</span>
       </span>
@@ -415,32 +666,32 @@
 
   <script>
     (function () {
-      // Unique storage per Notion page via ?pad= query parameter
       const params = new URLSearchParams(window.location.search);
       const padId = (params.get("pad") || "default").trim() || "default";
-      const STORAGE_KEY = "notion_notepad_v2_" + padId;
+      const STORAGE_KEY = "notion_notepad_v3_" + padId;
+      const ICON_BANK_KEY = "notion_notepad_custom_icons_v1";
 
       const STYLES = [
-        { id: "white", label: "White Page", defaultColor: "#1f1e1c", colorName: "Black" },
-        { id: "gray", label: "Light Gray", defaultColor: "#1f1e1c", colorName: "Black" },
-        { id: "legal", label: "Yellow Legal", defaultColor: "#1d3557", colorName: "Navy" },
-        { id: "spiral", label: "Spiral", defaultColor: "#1f1e1c", colorName: "Black" },
-        { id: "cork", label: "Cork Board", defaultColor: "#262210", colorName: "Dark Ink" },
-        { id: "whiteboard", label: "Whiteboard", defaultColor: "#1d4ed8", colorName: "Marker Blue" }
+        { id: "white", label: "White Page" },
+        { id: "gray", label: "Light Gray" },
+        { id: "legal", label: "Yellow Legal" },
+        { id: "spiral", label: "Spiral" },
+        { id: "cork", label: "Cork Board" },
+        { id: "whiteboard", label: "Whiteboard" }
       ];
 
       const FONTS = [
         { id: "sans", label: "Sans", stack: 'ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif' },
         { id: "serif", label: "Serif", stack: 'Georgia, Cambria, "Times New Roman", Times, serif' },
         { id: "mono", label: "Mono", stack: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' },
-        { id: "marker", label: "Marker", stack: '"Comic Sans MS", "Bradley Hand", cursive, sans-serif' }
+        { id: "marker", label: "Marker", stack: '"Caveat", "Comic Sans MS", "Bradley Hand", cursive, sans-serif' }
       ];
 
       const SIZES = [
-        { id: "S", label: "S", px: "12px" },
-        { id: "M", label: "M", px: "14px" },
-        { id: "L", label: "L", px: "17px" },
-        { id: "XL", label: "XL", px: "20px" }
+        { label: "S", px: "12px" },
+        { label: "M", px: "14px" },
+        { label: "L", px: "17px" },
+        { label: "XL", px: "20px" }
       ];
 
       const HEADINGS = [
@@ -459,6 +710,15 @@
         { name: "Orange", hex: "#c2410c" }
       ];
 
+      const STICKY_COLORS = [
+        "#fef08a",
+        "#fbcfe8",
+        "#bae6fd",
+        "#bbf7d0",
+        "#fed7aa",
+        "#e9d5ff"
+      ];
+
       let state = {
         title: "Scratchpad",
         html: "",
@@ -469,44 +729,38 @@
         colorIdx: 0
       };
 
+      let customIcons = [];
       let savedRange = null;
       const memoryFallback = {};
 
-      function readStorage() {
+      function readKey(key) {
         try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
+          const raw = window.localStorage.getItem(key);
           if (raw) return JSON.parse(raw);
-        } catch (err) {
-          if (memoryFallback[STORAGE_KEY]) return JSON.parse(memoryFallback[STORAGE_KEY]);
+        } catch (e) {
+          if (memoryFallback[key]) return JSON.parse(memoryFallback[key]);
         }
         return null;
       }
 
-      function writeStorage() {
+      function writeKey(key, value) {
         try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          memoryFallback[STORAGE_KEY] = JSON.stringify(state);
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          memoryFallback[key] = JSON.stringify(value);
         }
       }
 
-      // Elements
       const appEl = document.getElementById("app");
       const padTitleEl = document.getElementById("padTitle");
       const editorEl = document.getElementById("editor");
-      const styleLabelEl = document.getElementById("styleLabel");
-      const fontLabelEl = document.getElementById("fontLabel");
-      const sizeLabelEl = document.getElementById("sizeLabel");
-      const headingLabelEl = document.getElementById("headingLabel");
-      const colorSwatchEl = document.getElementById("colorSwatch");
-      const colorLabelEl = document.getElementById("colorLabel");
-      const statsTextEl = document.getElementById("statsText");
-      const saveStatusEl = document.getElementById("saveStatus");
-      const padBadgeEl = document.getElementById("padBadge");
-
+      const menuDropdownEl = document.getElementById("menuDropdown");
       const linkPopoverEl = document.getElementById("linkPopover");
       const linkUrlInputEl = document.getElementById("linkUrlInput");
       const iconPopoverEl = document.getElementById("iconPopover");
+      const iconUrlInputEl = document.getElementById("iconUrlInput");
+      const iconFileInputEl = document.getElementById("iconFileInput");
+      const savedIconsGridEl = document.getElementById("savedIconsGrid");
 
       function saveSelection() {
         const sel = window.getSelection();
@@ -531,7 +785,82 @@
         const plain = (editorEl.innerText || "").replace(/\u00a0/g, " ").trim();
         const words = plain ? plain.split(/\s+/).length : 0;
         const chars = (editorEl.innerText || "").length;
-        statsTextEl.textContent = `${words} ${words === 1 ? "word" : "words"} • ${chars} chars`;
+        document.getElementById("statsText").textContent = `${words} ${words === 1 ? "word" : "words"} • ${chars} chars`;
+      }
+
+      function renderCustomIcons() {
+        savedIconsGridEl.innerHTML = "";
+        if (!customIcons.length) {
+          const empty = document.createElement("span");
+          empty.style.gridColumn = "1 / -1";
+          empty.style.fontSize = "11px";
+          empty.style.color = "#6e6b63";
+          empty.textContent = "No custom icons saved yet.";
+          savedIconsGridEl.appendChild(empty);
+          return;
+        }
+
+        customIcons.forEach((src) => {
+          const tile = document.createElement("button");
+          tile.type = "button";
+          tile.className = "saved-icon-tile";
+          tile.title = "Insert Custom Icon";
+
+          const img = document.createElement("img");
+          img.src = src;
+          img.alt = "Custom icon";
+          tile.appendChild(img);
+
+          tile.addEventListener("click", () => {
+            insertCustomIconSrc(src);
+            iconPopoverEl.classList.remove("open");
+          });
+
+          savedIconsGridEl.appendChild(tile);
+        });
+      }
+
+      function saveCustomIcon(src) {
+        if (!src) return;
+        if (!customIcons.includes(src)) {
+          customIcons.unshift(src);
+          customIcons = customIcons.slice(0, 20);
+          writeKey(ICON_BANK_KEY, customIcons);
+          renderCustomIcons();
+        }
+      }
+
+      function insertCustomIconSrc(src) {
+        if (!src) return;
+        saveCustomIcon(src);
+        restoreSelection();
+        const safeSrc = src.replace(/"/g, "&quot;");
+        document.execCommand("insertHTML", false, `<img class="custom-icon" src="${safeSrc}" alt="icon" /> `);
+        saveSelection();
+        persist();
+      }
+
+      function addTinyStickyNote() {
+        const randomColor = STICKY_COLORS[Math.floor(Math.random() * STICKY_COLORS.length)];
+        restoreSelection();
+        const noteHtml = `<span class="tiny-sticky" contenteditable="true" style="background:${randomColor};"><button class="sticky-del" type="button" contenteditable="false" title="Delete sticky note">×</button>Note...</span> `;
+        document.execCommand("insertHTML", false, noteHtml);
+        saveSelection();
+        persist();
+      }
+
+      function ensureStickyControls() {
+        editorEl.querySelectorAll(".tiny-sticky").forEach((sticky) => {
+          if (!sticky.querySelector(".sticky-del")) {
+            const delBtn = document.createElement("button");
+            delBtn.type = "button";
+            delBtn.className = "sticky-del";
+            delBtn.setAttribute("contenteditable", "false");
+            delBtn.title = "Delete sticky note";
+            delBtn.textContent = "×";
+            sticky.insertBefore(delBtn, sticky.firstChild);
+          }
+        });
       }
 
       function renderUI() {
@@ -541,11 +870,9 @@
         const headingObj = HEADINGS[state.headingIdx] || HEADINGS[0];
         const colorObj = COLORS[state.colorIdx] || COLORS[0];
 
-        // Remove previous style classes
-        STYLES.forEach(s => appEl.classList.remove("style-" + s.id));
+        STYLES.forEach((s) => appEl.classList.remove("style-" + s.id));
         appEl.classList.add("style-" + styleObj.id);
 
-        // Apply font & body size
         const activeFontStack = styleObj.id === "whiteboard" && state.fontIdx === 0
           ? FONTS[3].stack
           : fontObj.stack;
@@ -553,15 +880,15 @@
         appEl.style.setProperty("--body-font", activeFontStack);
         appEl.style.setProperty("--body-size", sizeObj.px);
 
-        // Labels
         padTitleEl.value = state.title;
-        styleLabelEl.textContent = styleObj.label;
-        fontLabelEl.textContent = styleObj.id === "whiteboard" && state.fontIdx === 0 ? "Marker" : fontObj.label;
-        sizeLabelEl.textContent = sizeObj.label;
-        headingLabelEl.textContent = headingObj.label;
-        colorSwatchEl.style.background = colorObj.hex;
-        colorLabelEl.textContent = colorObj.name;
-        padBadgeEl.textContent = `pad: ${padId}`;
+        document.getElementById("styleLabel").textContent = styleObj.label;
+        document.getElementById("quickThemeLabel").textContent = styleObj.label;
+        document.getElementById("fontLabel").textContent = styleObj.id === "whiteboard" && state.fontIdx === 0 ? "Marker" : fontObj.label;
+        document.getElementById("sizeLabel").textContent = sizeObj.label;
+        document.getElementById("headingLabel").textContent = headingObj.label;
+        document.getElementById("colorSwatch").style.background = colorObj.hex;
+        document.getElementById("colorLabel").textContent = colorObj.name;
+        document.getElementById("padBadge").textContent = `pad: ${padId}`;
 
         updateStats();
       }
@@ -569,30 +896,88 @@
       function persist(label = "Saved") {
         state.title = padTitleEl.value;
         state.html = editorEl.innerHTML;
-        writeStorage();
+        writeKey(STORAGE_KEY, state);
         updateStats();
-        saveStatusEl.textContent = label;
+        document.getElementById("saveStatus").textContent = label;
       }
 
-      // Load saved state
-      const loaded = readStorage();
-      if (loaded) {
-        state = Object.assign({}, state, loaded);
-      }
+      const loaded = readKey(STORAGE_KEY);
+      if (loaded) state = Object.assign({}, state, loaded);
+
+      const loadedIcons = readKey(ICON_BANK_KEY);
+      if (Array.isArray(loadedIcons)) customIcons = loadedIcons;
+
       editorEl.innerHTML = state.html || "";
+      ensureStickyControls();
+      renderCustomIcons();
       renderUI();
 
-      // Event Listeners
-      padTitleEl.addEventListener("input", () => persist("Saved"));
-      editorEl.addEventListener("input", () => persist("Saved"));
-      editorEl.addEventListener("keyup", saveSelection);
-      editorEl.addEventListener("mouseup", saveSelection);
+      // Dropdown Menu Toggle
+      const btnMenu = document.getElementById("btnMenu");
+      btnMenu.addEventListener("click", (e) => {
+        e.stopPropagation();
+        iconPopoverEl.classList.remove("open");
+        linkPopoverEl.classList.remove("open");
+        const isOpen = menuDropdownEl.classList.toggle("open");
+        btnMenu.setAttribute("aria-expanded", String(isOpen));
+      });
 
-      document.getElementById("btnStyle").addEventListener("click", () => {
+      // Custom Icon Popover Toggle
+      document.getElementById("btnIconMenu").addEventListener("click", (e) => {
+        e.stopPropagation();
+        saveSelection();
+        menuDropdownEl.classList.remove("open");
+        linkPopoverEl.classList.remove("open");
+        btnMenu.setAttribute("aria-expanded", "false");
+        iconPopoverEl.classList.toggle("open");
+        if (iconPopoverEl.classList.contains("open")) {
+          iconUrlInputEl.focus();
+        }
+      });
+
+      document.getElementById("btnInsertIconUrl").addEventListener("click", () => {
+        let url = iconUrlInputEl.value.trim();
+        if (!url) return;
+        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
+        insertCustomIconSrc(url);
+        iconUrlInputEl.value = "";
+        iconPopoverEl.classList.remove("open");
+      });
+
+      iconFileInputEl.addEventListener("change", (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function (ev) {
+          if (typeof ev.target.result === "string") {
+            insertCustomIconSrc(ev.target.result);
+            iconPopoverEl.classList.remove("open");
+          }
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+
+      // Tiny Sticky Note Buttons (Top Bar & Menu)
+      document.getElementById("btnQuickSticky").addEventListener("click", () => {
+        addTinyStickyNote();
+      });
+
+      document.getElementById("btnAddStickyMenu").addEventListener("click", () => {
+        addTinyStickyNote();
+        menuDropdownEl.classList.remove("open");
+        btnMenu.setAttribute("aria-expanded", "false");
+      });
+
+      // Style, Font, Size, Heading, Bold, Color, Link, Clear
+      function cycleStyle() {
         state.styleIdx = (state.styleIdx + 1) % STYLES.length;
         renderUI();
         persist();
-      });
+      }
+
+      document.getElementById("btnQuickTheme").addEventListener("click", cycleStyle);
+      document.getElementById("btnStyle").addEventListener("click", cycleStyle);
 
       document.getElementById("btnFont").addEventListener("click", () => {
         state.fontIdx = (state.fontIdx + 1) % FONTS.length;
@@ -606,17 +991,15 @@
         persist();
       });
 
-      // Header formatting on selected / current block
       document.getElementById("btnHeading").addEventListener("click", () => {
         restoreSelection();
         state.headingIdx = (state.headingIdx + 1) % HEADINGS.length;
-        const target = HEADINGS[state.headingIdx];
-        document.execCommand("formatBlock", false, target.tag);
+        document.execCommand("formatBlock", false, HEADINGS[state.headingIdx].tag);
+        saveSelection();
         renderUI();
         persist();
       });
 
-      // Bold selected text
       document.getElementById("btnBold").addEventListener("click", () => {
         restoreSelection();
         document.execCommand("bold", false, null);
@@ -624,35 +1007,30 @@
         persist();
       });
 
-      // Color selected text
       document.getElementById("btnColor").addEventListener("click", () => {
         restoreSelection();
         state.colorIdx = (state.colorIdx + 1) % COLORS.length;
-        const c = COLORS[state.colorIdx];
-        document.execCommand("foreColor", false, c.hex);
+        document.execCommand("foreColor", false, COLORS[state.colorIdx].hex);
         saveSelection();
         renderUI();
         persist();
       });
 
-      // Link popover toggle & apply
       document.getElementById("btnLink").addEventListener("click", (e) => {
         e.stopPropagation();
         saveSelection();
+        menuDropdownEl.classList.remove("open");
+        btnMenu.setAttribute("aria-expanded", "false");
         iconPopoverEl.classList.remove("open");
-        linkPopoverEl.classList.toggle("open");
-        if (linkPopoverEl.classList.contains("open")) {
-          linkUrlInputEl.value = "";
-          linkUrlInputEl.focus();
-        }
+        linkPopoverEl.classList.add("open");
+        linkUrlInputEl.value = "";
+        linkUrlInputEl.focus();
       });
 
-      document.getElementById("applyLinkBtn").addEventListener("click", () => {
+      document.getElementById("btnApplyLink").addEventListener("click", () => {
         let url = linkUrlInputEl.value.trim();
         if (!url) return;
-        if (!/^https?:\/\//i.test(url)) {
-          url = "https://" + url;
-        }
+        if (!/^https?:\/\//i.test(url)) url = "https://" + url;
         restoreSelection();
         const sel = window.getSelection();
         if (sel && sel.toString().length > 0) {
@@ -668,45 +1046,81 @@
       linkUrlInputEl.addEventListener("keydown", (e) => {
         if (e.key === "Enter") {
           e.preventDefault();
-          document.getElementById("applyLinkBtn").click();
+          document.getElementById("btnApplyLink").click();
         }
       });
 
-      // Icon popover toggle & insert
-      document.getElementById("btnIcon").addEventListener("click", (e) => {
-        e.stopPropagation();
-        saveSelection();
-        linkPopoverEl.classList.remove("open");
-        iconPopoverEl.classList.toggle("open");
-      });
-
-      iconPopoverEl.querySelectorAll(".icon-btn").forEach(btn => {
-        btn.addEventListener("click", () => {
-          const icon = btn.getAttribute("data-icon");
-          restoreSelection();
-          document.execCommand("insertHTML", false, `<span class="note-icon">${icon}</span> `);
-          iconPopoverEl.classList.remove("open");
-          saveSelection();
-          persist();
-        });
-      });
-
-      document.addEventListener("click", (e) => {
-        if (!linkPopoverEl.contains(e.target) && e.target.id !== "btnLink") {
-          linkPopoverEl.classList.remove("open");
-        }
-        if (!iconPopoverEl.contains(e.target) && e.target.id !== "btnIcon") {
-          iconPopoverEl.classList.remove("open");
-        }
-      });
-
-      // Clear pad
       document.getElementById("btnClear").addEventListener("click", () => {
         editorEl.innerHTML = "";
         savedRange = null;
         persist("Cleared");
+        menuDropdownEl.classList.remove("open");
+        btnMenu.setAttribute("aria-expanded", "false");
+      });
+
+      padTitleEl.addEventListener("input", () => persist("Saved"));
+      editorEl.addEventListener("input", () => persist("Saved"));
+      editorEl.addEventListener("keyup", saveSelection);
+      editorEl.addEventListener("mouseup", () => {
+        saveSelection();
+        persist("Saved");
+      });
+
+      // Delete individual sticky note on click
+      editorEl.addEventListener("click", (e) => {
+        const delBtn = e.target.closest(".sticky-del");
+        if (delBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const sticky = delBtn.closest(".tiny-sticky");
+          if (sticky) {
+            sticky.remove();
+            persist("Deleted sticky");
+          }
+        }
+      });
+
+      // Strip external background colors when pasting so sticky notes retain their color
+      editorEl.addEventListener("paste", (e) => {
+        const clipboardData = e.clipboardData || window.clipboardData;
+        if (!clipboardData) return;
+
+        const htmlData = clipboardData.getData("text/html");
+        const textData = clipboardData.getData("text/plain");
+
+        if (htmlData) {
+          e.preventDefault();
+          const temp = document.createElement("div");
+          temp.innerHTML = htmlData;
+          temp.querySelectorAll("*").forEach((el) => {
+            el.style.background = "";
+            el.style.backgroundColor = "";
+            el.removeAttribute("bgcolor");
+          });
+          document.execCommand("insertHTML", false, temp.innerHTML);
+          saveSelection();
+          persist("Saved");
+        } else if (textData) {
+          e.preventDefault();
+          document.execCommand("insertText", false, textData);
+          saveSelection();
+          persist("Saved");
+        }
+      });
+
+      document.addEventListener("click", (e) => {
+        if (!menuDropdownEl.contains(e.target) && e.target !== btnMenu && !btnMenu.contains(e.target)) {
+          menuDropdownEl.classList.remove("open");
+          btnMenu.setAttribute("aria-expanded", "false");
+        }
+        if (!iconPopoverEl.contains(e.target) && e.target.id !== "btnIconMenu") {
+          iconPopoverEl.classList.remove("open");
+        }
+        if (!linkPopoverEl.contains(e.target) && e.target.id !== "btnLink") {
+          linkPopoverEl.classList.remove("open");
+        }
       });
     })();
   </script>
-</body>
-</html>
+
+</body></html>
