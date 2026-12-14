@@ -2,10 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Notepad</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet" />
 <!--
   Interactive Notepad for Notion — one file, hosted on GitHub Pages, embedded in Notion.
 
@@ -19,64 +22,189 @@
 
   Same pad name = same notes in this browser on this device.
   Notes autosave to local storage; they do not sync between devices.
-  Use the Backup button for a .txt copy of anything important.
+  All controls live in the colored menu on the left, so the top-right
+  corner stays clear for Notion's embed popup. The menu is grouped into
+  collapsible Style (formatting), Write (surfaces, stickies, photos) and
+  Pad (page-size slider, zoom, export/restore) sections, and remembers
+  which groups you left open. Page size (overall width, slider only)
+  and text zoom are separate, and both are remembered per pad.
+  Use Backup for a .txt copy, or Export all pads / Restore to move
+  every pad between browsers or files.
+  On phones and in narrow embeds (720px and under) the menu starts
+  closed behind a hamburger (three lines) button at the top-left;
+  tap it to slide the menu in as a drawer, tap it again (or the
+  close button, or outside the drawer) to close it, so the page
+  itself gets the full width.
 -->
 <style>
   :root{
-    --chrome:#ffffff; --ink:#37352f; --muted:rgba(55,53,47,.6);
-    --line:rgba(55,53,47,.15); --chip:#f1f1ef; --stage:#e9e9e7;
-    --accent:#2383e2; --good:#0f7b6c; --bad:#c0392b;
+    --ink:#37352f; --stage:#e9e9e7; --good:#0f7b6c; --bad:#c0392b;
+    --side:#16404f; --side-ink:#ffffff; --side-soft:rgba(255,255,255,.72);
+    --side-chip:rgba(255,255,255,.10); --side-chip-hover:rgba(255,255,255,.18);
   }
   @media (prefers-color-scheme:dark){
-    :root{
-      --chrome:#202020; --ink:#e8e8e5; --muted:rgba(232,232,229,.58);
-      --line:rgba(255,255,255,.16); --chip:#2c2c2c; --stage:#191919;
-      --good:#4dab9a; --bad:#e5736b;
-    }
+    :root{ --stage:#191919; --good:#4dab9a; --bad:#e5736b; --side:#102f3a; }
   }
   *{box-sizing:border-box}
   html,body{height:100%}
   body{
-    margin:0;background:var(--stage);color:var(--ink);display:flex;flex-direction:column;
+    margin:0;background:var(--stage);color:var(--ink);display:flex;flex-direction:row;
+    height:100dvh;overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   }
-  header{
-    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
-    padding:8px 12px;background:var(--chrome);border-bottom:1px solid var(--line);
-  }
-  select,button{
-    font:inherit;font-size:13.5px;color:var(--ink);background:var(--chip);
-    border:1px solid transparent;border-radius:7px;min-height:36px;padding:5px 11px;cursor:pointer;
-  }
-  button:hover,select:hover{border-color:var(--line)}
-  button.armed{background:var(--bad);color:#fff}
+  button,select,input{font:inherit}
+  button{cursor:pointer}
+  button.armed{background:#e4572e !important;color:#fff !important}
   button b,button i,button u{pointer-events:none}
+  [hidden]{display:none !important}
+
+  /* ===== Left menu: bold flat color, flat icon tiles, no gradients/shadows =====
+     Every control lives here so the top-right corner stays clear for
+     Notion's embed popup. */
+  #sidebar{
+    flex:0 0 264px;width:264px;background:var(--side);color:var(--side-ink);
+    overflow-y:auto;overflow-x:hidden;padding:16px 14px 18px;
+    display:flex;flex-direction:column;gap:12px;
+  }
+  #sidebar section{display:flex;flex-direction:column;gap:8px}
+  .sec-label{font-size:12.5px;font-weight:700;color:#8fd8e8;margin:0}
+
+  /* collapsible groups: Style, Write, Pad */
+  .group{display:flex;flex-direction:column;gap:8px}
+  .group-head{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    border:0;border-radius:11px;background:var(--side-chip);color:var(--side-ink);
+    min-height:44px;padding:6px 10px 6px 7px;font-size:15px;font-weight:700;
+  }
+  .group-head:hover{background:var(--side-chip-hover)}
+  .group-head .g-lbl{flex:1}
+  .group-head .chev{display:flex;transition:transform .18s ease}
+  .group-head .chev svg{width:18px;height:18px;display:block}
+  .group-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
+  @media (prefers-reduced-motion:reduce){.group-head .chev{transition:none}}
+  .group-body{display:flex;flex-direction:column;gap:8px}
+  .group-body[hidden]{display:none}
   #title{
-    flex:1 1 140px;min-width:110px;border:0;background:none;color:var(--ink);
-    font:inherit;font-size:16.5px;font-weight:700;padding:6px 8px;outline:none;border-radius:7px;
+    width:100%;border:0;background:#ffffff;color:#1d2b30;border-radius:10px;
+    font-size:16px;font-weight:700;padding:10px 12px;outline:none;
   }
-  #title:focus{background:var(--chip)}
-  #title::placeholder{color:var(--muted)}
-  .spacer{flex:1}
-  #status{font-size:12.5px;color:var(--muted);white-space:nowrap}
-  #status.ok{color:var(--good)}
-  #status.err{color:var(--bad);font-weight:600}
-  #tools{
-    display:flex;flex-wrap:wrap;gap:6px;align-items:center;
-    padding:7px 12px;background:var(--chrome);border-bottom:1px solid var(--line);
+  #title::placeholder{color:rgba(29,43,48,.45)}
+  #padRow{display:flex;gap:6px}
+  #padPicker{
+    flex:1;min-width:0;border:0;border-radius:9px;background:#ffffff;color:#1d2b30;
+    min-height:38px;padding:6px 8px;font-size:13.5px;
   }
+  .menu-btn{
+    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+    border:0;border-radius:11px;background:var(--side-chip);color:var(--side-ink);
+    min-height:44px;padding:6px 10px 6px 7px;font-size:14px;font-weight:600;
+  }
+  .menu-btn:hover{background:var(--side-chip-hover)}
+  .menu-btn[aria-expanded="true"]{background:#ffffff;color:#16404f}
+  .tile{
+    flex:0 0 32px;width:32px;height:32px;border-radius:9px;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+    font-size:14px;font-weight:800;line-height:1;
+  }
+  .tile svg{width:19px;height:19px;display:block}
+  .t-coral{background:#f2542d}.t-teal{background:#17a398}.t-mustard{background:#f2b705;color:#4a3200}
+  .t-blue{background:#2e86de}.t-pink{background:#ef5da8}.t-purple{background:#7c5cbf}
+  .t-green{background:#3bb273}.t-red{background:#e4572e}
+  #newPad{flex:0 0 auto;width:auto;padding-right:12px}
+
+  /* surface picker: flat mini thumbnails */
+  #surfaceGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  .surface-btn{
+    border:3px solid transparent;border-radius:12px;background:var(--side-chip);
+    color:var(--side-ink);padding:5px 4px 6px;display:flex;flex-direction:column;gap:5px;
+    font-size:10.5px;font-weight:600;line-height:1.15;text-align:center;align-items:center;
+  }
+  .surface-btn:hover{background:var(--side-chip-hover)}
+  .surface-btn.active{border-color:#f2b705;background:rgba(255,255,255,.16)}
+  .thumb{display:block;width:100%;height:30px;border-radius:6px;position:relative;overflow:hidden}
+  .thumb-spiral{background:
+    radial-gradient(circle at 7px 9px,#9a9a94 0 2.5px,transparent 3.5px),
+    radial-gradient(circle at 7px 20px,#9a9a94 0 2.5px,transparent 3.5px),
+    radial-gradient(circle at 7px 31px,#9a9a94 0 2.5px,transparent 3.5px),
+    linear-gradient(to right,transparent 15px,#22b8e6 15px,#22b8e6 16.5px,transparent 16.5px),
+    repeating-linear-gradient(to bottom,#f4f4f1 0,#f4f4f1 9px,rgba(34,184,230,.6) 9px,rgba(34,184,230,.6) 10px)}
+  .thumb-legal{background:
+    linear-gradient(to bottom,#c49a5c 0,#c49a5c 9px,transparent 9px),
+    repeating-linear-gradient(to bottom,#f8e58c 0,#f8e58c 9px,rgba(176,132,20,.5) 9px,rgba(176,132,20,.5) 10px)}
+  .thumb-cork{border:5px solid #a9714b;background-color:#f2c184;background-image:
+    radial-gradient(rgba(214,140,70,.45) 1.2px,transparent 1.8px),
+    linear-gradient(#f2547d,#f2547d),linear-gradient(#22d3ee,#22d3ee);
+    background-size:11px 11px,9px 11px,10px 10px;
+    background-position:0 0,22% 42%,62% 55%;background-repeat:repeat,no-repeat,no-repeat}
+  .thumb-whiteboard{border:5px solid #33505f;background:
+    linear-gradient(to bottom,#e23b3b 0 4px,#f4f7f7 4px 7px,transparent 7px) calc(100% - 4px) calc(100% - 5px)/18px 7px no-repeat,
+    linear-gradient(to bottom,transparent calc(100% - 5px),#6fb3b8 calc(100% - 5px)),
+    #e4f0f1}
+  .thumb-white{background:#ffffff}
+  .thumb-gray{background:#e7e7e4}
+
+  /* overall page size: slider only, no preset buttons */
+  .size-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+  #sizeRange{width:100%;accent-color:#f2b705;height:32px;margin:0;cursor:pointer}
+  #sizeLabel{font-size:13px;font-weight:700;color:#ffffff;margin:0}
+
+  /* zoom row */
+  #zoomRow{display:flex;gap:6px;align-items:stretch}
+  #zoomRow button{
+    flex:1;border:0;border-radius:10px;background:var(--side-chip);color:var(--side-ink);
+    min-height:42px;font-size:15px;font-weight:700;padding:4px 2px;
+  }
+  #zoomRow button:hover{background:var(--side-chip-hover)}
+  #zoomLabel{flex:1.4 !important;font-size:13.5px !important}
+
+  /* formatting tools, opening downward inside the left menu */
+  #tools{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.07);
+    border-radius:12px;padding:10px}
   #tools[hidden]{display:none}
-  #tools .sep{width:1px;height:24px;background:var(--line);margin:0 2px}
-  #tools input[type="color"]{
-    width:40px;height:36px;padding:3px;border:1px solid var(--line);
-    border-radius:7px;background:var(--chip);cursor:pointer;
+  .tool-row{display:flex;gap:6px}
+  .tool-row button{
+    flex:1;border:0;border-radius:9px;background:#ffffff;color:#16404f;
+    min-height:40px;font-size:15px;padding:4px 2px;
   }
-  #tools .hint{font-size:12px;color:var(--muted)}
-  #stage{flex:1;overflow:auto;padding:20px 16px 28px}
+  .tool-row button:hover{background:#ffe9a8}
+  .tool-row button.on{background:#f2b705;color:#4a3200}
+  .tool-row button svg{width:19px;height:19px;display:block;margin:0 auto;pointer-events:none}
+  .tool-sub{font-size:11.5px;font-weight:700;color:#8fd8e8;margin:2px 0 -2px}
+  #tools select{
+    flex:1;min-width:0;width:100%;border:0;border-radius:9px;background:#ffffff;color:#1d2b30;
+    min-height:40px;padding:6px 8px;font-size:13.5px;
+  }
+  #fontSel{flex:1.35}
+  .color-pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .color-pair .color-row{flex-direction:column;align-items:stretch;gap:4px;font-size:12px}
+  .color-pair input[type="color"]{width:100%;height:34px}
+  .header-row{align-items:stretch}
+  .header-row input[type="color"]{flex:0 0 46px;width:46px;height:auto;min-height:40px}
+  .color-row{display:flex;align-items:center;gap:10px;font-size:13px;font-weight:600}
+  #tools input[type="color"]{
+    width:46px;height:38px;padding:3px;border:0;border-radius:9px;background:#ffffff;cursor:pointer;
+  }
+  #tools .hint{font-size:12px;color:var(--side-soft);margin:0;line-height:1.4}
+  .write-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .write-actions .menu-btn{font-size:13px;padding-right:8px}
+  .write-actions .tile{flex-basis:28px;width:28px;height:28px;border-radius:8px}
+  .write-actions .tile svg{width:17px;height:17px}
+  .side-hint{font-size:12px;color:var(--side-soft);margin:0;line-height:1.4}
+  #clearBtn .tile{background:#f2542d}
+
+  #sideFoot{margin-top:auto;display:flex;flex-direction:column;gap:4px;
+    font-size:12.5px;color:var(--side-soft);padding-top:4px}
+  #status{font-weight:700;color:#ffffff;overflow-wrap:break-word}
+  #status.ok{color:#7fe3b1}
+  #status.err{color:#ffb59d}
+
+  /* ===== Stage: writing surface only, nothing in the top-right ===== */
+  #stage{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:22px 22px 34px}
   #page{
-    --z:1; --rule:calc(32px * var(--z));
-    position:relative;margin:0 auto;width:min(820px,100%);min-height:100%;
-    border-radius:4px;box-shadow:0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
+    --z:1; --rule:calc(32px * var(--z)); --page-w:78%;
+    position:relative;margin:0 auto;width:var(--page-w);min-width:min(540px,100%);
+    min-height:100%;border-radius:4px;
+    box-shadow:0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
     color:#2f2e2a;
   }
   #editor{
@@ -89,7 +217,35 @@
     content:attr(data-placeholder);color:rgba(55,53,47,.42);pointer-events:none;
   }
   #editor img{max-height:56px;max-width:100%;vertical-align:middle;border-radius:4px}
+  #editor img.photo{
+    display:block;max-height:none;width:auto;max-width:min(100%,640px);height:auto;
+    margin:10px 0;border-radius:6px;box-shadow:0 2px 10px rgba(15,15,15,.18);
+  }
   #editor div,#editor p{margin:0}
+  #editor ul,#editor ol{margin:0;padding-left:1.5em}
+  #editor li{margin:0}
+  #editor blockquote{margin:0 0 0 2em;padding:0;border:0}
+  /* College varsity lettering */
+  #editor [style*="Graduate"]{letter-spacing:.02em}
+  /* Header border + shading: shrink-wraps the text it wraps.
+     Border, padding and radius are em-based, so the box scales
+     with the text size inside it (kept in sync by syncHeaderBoxes). */
+  #editor .header-box{
+    display:inline-block;max-width:100%;box-sizing:border-box;
+    border:.09em solid #8a8f98;background:#f1f2f3;
+    padding:.14em .38em;border-radius:.14em;
+    line-height:1.18;vertical-align:baseline;
+    -webkit-box-decoration-break:clone;box-decoration-break:clone;
+  }
+  .header-tools{display:flex;flex-direction:column;gap:6px}
+  .header-tools .tool-row button{font-size:13px;font-weight:700}
+
+  /* College-ruled: spiral + legal get noticeably narrower lines,
+     with slightly smaller text so baselines stay on the ruling. */
+  #page[data-surface="spiral"],#page[data-surface="legal"]{--rule:calc(25px * var(--z))}
+  #page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
+    font-size:calc(15px * var(--z));
+  }
 
   /* 1 — Spiral notebook: gray paper, cyan ruling + left margin, pink right margin, spiral binding */
   #page[data-surface="spiral"]{
@@ -110,7 +266,7 @@
   }
   #page[data-surface="spiral"] #editor{padding-left:92px;padding-right:52px}
 
-  /* 2 — Yellow legal pad: flat, tan top binding with two holes, yellow ruling */
+  /* 2 — Yellow legal pad: flat (no folded corner), tan top binding with two holes */
   #page[data-surface="legal"]{
     background-color:#f8e58c;
     background-image:
@@ -128,27 +284,62 @@
   }
   #page[data-surface="legal"] #editor{padding-top:calc(48px + var(--rule) * .18)}
 
-  /* 3 — Cork board: warm cork in a blue-gray wooden frame, made for sticky notes */
+  /* 3 — Cork board (flat style, per reference): warm wooden frame,
+     peachy-tan speckled cork, hanging string above the top edge */
   #page[data-surface="cork"]{
-    border:14px solid #3d4c5c;border-radius:6px;
-    background-color:#b07d45;
+    margin-top:66px;
+    border:20px solid #a9714b;border-radius:4px;
+    background-color:#f2c184;
     background-image:
-      radial-gradient(rgba(90,55,20,.35) 1.2px, transparent 1.8px),
-      radial-gradient(rgba(230,190,130,.4) 1px, transparent 1.6px),
-      radial-gradient(rgba(70,42,14,.28) 2px, transparent 2.8px);
-    background-size:23px 23px,17px 17px,37px 37px;
-    background-position:0 0,8px 11px,19px 5px;
+      radial-gradient(rgba(214,140,70,.4) 1.6px, transparent 2.4px),
+      radial-gradient(rgba(255,226,180,.55) 1.3px, transparent 2px),
+      radial-gradient(rgba(196,120,58,.3) 2.2px, transparent 3.2px);
+    background-size:47px 47px,31px 31px,73px 73px;
+    background-position:6px 10px,19px 3px,33px 21px;
+    box-shadow:inset 0 0 0 3px rgba(122,78,42,.55),
+      0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
   }
-  #page[data-surface="cork"] #editor{color:#2e1f0e;font-weight:550}
-  #page[data-surface="cork"] #editor:empty::before{color:rgba(46,31,14,.55)}
+  /* hanging string forming a triangle above the frame, nail at the apex */
+  #page[data-surface="cork"]::before{
+    content:"";position:absolute;left:26%;right:26%;top:-84px;height:64px;z-index:3;pointer-events:none;
+    background-image:
+      radial-gradient(circle at 50% 3px,#7d8f9c 0 3.5px,#5d6f7c 4.5px,transparent 5.5px),
+      linear-gradient(to bottom right,transparent calc(50% - 1.5px),#93a7b5 calc(50% - 1.5px),#93a7b5 calc(50% + 1.5px),transparent calc(50% + 1.5px)),
+      linear-gradient(to bottom left,transparent calc(50% - 1.5px),#93a7b5 calc(50% - 1.5px),#93a7b5 calc(50% + 1.5px),transparent calc(50% + 1.5px));
+    background-size:100% 100%,50% 100%,50% 100%;
+    background-position:0 0,left bottom,right bottom;
+    background-repeat:no-repeat;
+  }
+  #page[data-surface="cork"] #editor{color:#4a2f16;font-weight:550}
+  #page[data-surface="cork"] #editor:empty::before{color:rgba(74,47,22,.5)}
+  /* stickies on cork: flat squares, like the reference */
+  #page[data-surface="cork"] .sticky{border-radius:2px;box-shadow:0 2px 5px rgba(90,52,18,.28)}
 
-  /* 4 — Whiteboard */
+  /* 4 — Dry-erase whiteboard (flat style, per reference): thick dark slate
+     frame, pale blue-white surface, cyan clips on top, teal tray + eraser */
   #page[data-surface="whiteboard"]{
-    border:10px solid #aebfcd;border-radius:8px;background-color:#fbfdff;
-    background-image:radial-gradient(rgba(90,130,165,.16) 1.3px, transparent 1.9px);
-    background-size:26px 26px;
+    margin-top:16px;margin-bottom:10px;
+    border:22px solid #33505f;border-radius:4px;
+    background-color:#e4f0f1;
+    box-shadow:inset 0 0 0 2px rgba(24,44,56,.35),
+      0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
   }
-  #page[data-surface="whiteboard"] #editor{color:#22384c}
+  /* two small light-cyan clips/pegs along the top edge */
+  #page[data-surface="whiteboard"]::before{
+    content:"";position:absolute;left:0;right:0;top:-40px;height:20px;z-index:3;pointer-events:none;
+    background-image:
+      radial-gradient(ellipse 30px 20px at 12% 100%,#a9dade 0 96%,transparent 100%),
+      radial-gradient(ellipse 30px 20px at 88% 100%,#a9dade 0 96%,transparent 100%);
+    background-repeat:no-repeat;
+  }
+  /* teal tray/sill along the bottom, red-and-white eraser at bottom-right */
+  #page[data-surface="whiteboard"]::after{
+    content:"";position:absolute;left:-30px;right:-30px;bottom:-38px;height:34px;z-index:4;pointer-events:none;
+    background:
+      linear-gradient(to bottom,#e23b3b 0 11px,#f4f7f7 11px 20px) calc(100% - 108px) 0/76px 20px no-repeat,
+      linear-gradient(to bottom,#79bcc0,#5ea8ad) 0 20px/100% 14px no-repeat;
+  }
+  #page[data-surface="whiteboard"] #editor{color:#24404f;padding-bottom:64px}
 
   /* 5 — White page */
   #page[data-surface="white"]{background:#ffffff;border:1px solid rgba(55,53,47,.12)}
@@ -178,83 +369,282 @@
   .sticky-text{flex:1;outline:none;padding:8px 12px;overflow:auto;overflow-wrap:break-word}
   .sticky-text:empty::before{content:"Note…";color:rgba(0,0,0,.35)}
   .sticky-resize{
-    position:absolute;right:0;bottom:0;width:24px;height:24px;cursor:nwse-resize;touch-action:none;
-    background:linear-gradient(135deg,transparent 55%,rgba(0,0,0,.22) 56%,rgba(0,0,0,.22) 64%,
-      transparent 65%,transparent 74%,rgba(0,0,0,.22) 75%,rgba(0,0,0,.22) 83%,transparent 84%);
+    position:absolute;right:1px;bottom:1px;width:15px;height:15px;cursor:nwse-resize;touch-action:none;
+    background:linear-gradient(135deg,transparent 58%,rgba(0,0,0,.2) 59%,rgba(0,0,0,.2) 66%,
+      transparent 67%,transparent 78%,rgba(0,0,0,.2) 79%,rgba(0,0,0,.2) 86%,transparent 87%);
   }
 
-  footer{
-    display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;padding:7px 16px;
-    background:var(--chrome);border-top:1px solid var(--line);
-    font-size:12.5px;color:var(--muted);
+  /* Hamburger + backdrop + drawer header: narrow screens only.
+     On wide screens the menu is the permanent left sidebar above. */
+  #menuToggle,#menuBackdrop,#drawerHead{display:none}
+
+  /* ===== Phones & narrow embeds (<=720px): no squeezed rail.
+     The menu starts closed; a hamburger (three lines) button at the
+     top-left slides it in as a full-height drawer over a dimmed
+     backdrop, and the same button (or the drawer's close button, or
+     tapping outside) closes it. The top-right corner stays clear
+     for Notion's embed popup, and the page gets the full width. */
+  @media (max-width:720px){
+    #menuToggle{
+      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+      position:fixed;z-index:60;
+      top:calc(10px + env(safe-area-inset-top,0px));
+      left:calc(10px + env(safe-area-inset-left,0px));
+      width:48px;height:48px;padding:0;border:0;border-radius:14px;
+      background:var(--side);color:#ffffff;
+      box-shadow:0 2px 10px rgba(10,25,30,.35);
+      -webkit-tap-highlight-color:transparent;
+    }
+    #menuToggle .bar{display:block;width:22px;height:3px;border-radius:2px;background:currentColor}
+    /* open state inverts so the button reads clearly over the drawer */
+    body.menu-open #menuToggle{background:#ffffff;color:var(--side)}
+    #menuBackdrop{
+      display:block;position:fixed;inset:0;z-index:40;
+      background:rgba(10,25,30,.45);
+      opacity:0;pointer-events:none;transition:opacity .22s ease;
+    }
+    body.menu-open #menuBackdrop{opacity:1;pointer-events:auto}
+    #sidebar{
+      position:fixed;z-index:50;top:0;bottom:0;left:0;
+      width:min(85vw,320px);height:100dvh;
+      padding:calc(10px + env(safe-area-inset-top,0px)) 14px
+        calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      transform:translateX(-105%);visibility:hidden;
+      transition:transform .24s ease,visibility 0s linear .24s;
+      box-shadow:6px 0 28px rgba(10,25,30,.35);
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    }
+    body.menu-open #sidebar{
+      transform:translateX(0);visibility:visible;
+      transition:transform .24s ease;
+    }
+    /* drawer header row: hamburger overlays its left end, close at right */
+    #drawerHead{
+      display:flex;align-items:center;gap:10px;min-height:48px;
+      padding-left:56px;
+    }
+    #drawerHead .drawer-title{flex:1;font-size:17px;font-weight:800}
+    #menuClose{
+      flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:12px;
+      background:var(--side-chip);color:var(--side-ink);
+      display:flex;align-items:center;justify-content:center;
+      -webkit-tap-highlight-color:transparent;
+    }
+    #menuClose svg{width:20px;height:20px;display:block}
+    /* drawer controls at normal proportions, comfortable touch targets,
+       labels that never break mid-word */
+    .menu-btn,.group-head{min-height:48px}
+    .tool-row button{min-height:44px}
+    .header-row button{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+    .color-pair input[type="color"]{height:40px}
+    .header-row input[type="color"]{flex-basis:52px;width:52px;min-height:44px}
+    #sizeRange{height:40px}
+    /* 16px form text stops iOS Safari auto-zooming on focus */
+    #title,#padPicker,#tools select{font-size:16px}
+    #padPicker{min-height:44px}
+    /* page: full phone width, clear of the hamburger, no sideways scroll.
+       The page-size slider still applies on wider screens; here the page
+       is clamped to the viewport so it can never overflow it. */
+    #stage{
+      padding:calc(68px + env(safe-area-inset-top,0px)) 10px
+        calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    #page{width:100%;min-width:0;max-width:100%}
+    #editor{padding-left:24px;padding-right:24px;min-height:420px}
+    #page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
+      font-size:calc(16px * var(--z));
+    }
+    /* spiral: narrower binding, round holes and small fixed-size rings
+       (no stretched ovals), margins pulled in to give writing room */
+    #page[data-surface="spiral"]{
+      background-image:
+        linear-gradient(to right, transparent 42px, #22b8e6 42px, #22b8e6 44px, transparent 44px),
+        linear-gradient(to left, transparent 20px, #f2a7c3 20px, #f2a7c3 22px, transparent 22px),
+        repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px),
+          rgba(34,184,230,.55) calc(var(--rule) - 1px), rgba(34,184,230,.55) var(--rule));
+    }
+    #page[data-surface="spiral"]::before{
+      width:30px;
+      background-image:
+        radial-gradient(circle at 21px 50%, #c9c9c4 0 4px, #9a9a94 5px, transparent 6px),
+        radial-gradient(ellipse 10px 6.5px at 9px 50%, transparent 55%, #8f8f8a 58%, #d7d7d2 72%, transparent 78%);
+      background-size:30px calc(var(--rule) * 1.5), 30px calc(var(--rule) * 1.5);
+    }
+    #page[data-surface="spiral"] #editor{padding-left:58px;padding-right:32px}
+    /* cork + whiteboard: slimmer frames so the writing area keeps width */
+    #page[data-surface="cork"]{border-width:12px;margin-top:56px}
+    #page[data-surface="cork"]::before{top:-72px;height:54px}
+    #page[data-surface="whiteboard"]{border-width:14px}
+    #page[data-surface="whiteboard"]::after{left:-16px;right:-16px}
+    /* stickies always fit inside the phone-width page */
+    .sticky{max-width:calc(100% - 12px);font-size:calc(16px * var(--z))}
   }
-  [hidden]{display:none !important}
+  @media (max-width:720px) and (prefers-reduced-motion:reduce){
+    #sidebar,#menuBackdrop{transition:none}
+  }
 </style>
 </head>
 <body>
-<header>
-  <select id="padPicker" aria-label="Choose a pad" hidden></select>
-  <button id="newPad" type="button" hidden title="Start a new pad">+ Pad</button>
-  <input id="title" type="text" placeholder="Untitled pad" aria-label="Pad title" />
-  <select id="surface" aria-label="Writing surface">
-    <option value="spiral">Spiral notebook</option>
-    <option value="legal">Yellow legal pad</option>
-    <option value="cork">Cork board</option>
-    <option value="whiteboard">Whiteboard</option>
-    <option value="white">White page</option>
-    <option value="gray">Light gray page</option>
-  </select>
-  <button id="addSticky" type="button" title="Add a sticky note">▣ Sticky</button>
-  <button id="toolsBtn" type="button" aria-expanded="false" title="Formatting and tools">Aa Tools</button>
-  <span class="spacer"></span>
-  <span id="status" role="status">Ready</span>
-  <button id="zoomOut" type="button" title="Zoom out">−</button>
-  <button id="zoomLabel" type="button" title="Reset zoom">100%</button>
-  <button id="zoomIn" type="button" title="Zoom in">+</button>
-  <button id="backup" type="button" title="Download a .txt copy">↓ Backup</button>
-  <button id="deletePad" type="button" hidden>Delete</button>
-</header>
+<!-- Phones / narrow embeds only: hamburger (three lines) at the top-left
+     opens and closes the menu drawer. Top-right stays clear. -->
+<button id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar" title="Menu">
+  <span class="bar" aria-hidden="true"></span>
+  <span class="bar" aria-hidden="true"></span>
+  <span class="bar" aria-hidden="true"></span>
+</button>
+<div id="menuBackdrop" aria-hidden="true"></div>
+<aside id="sidebar" aria-label="Notepad menu">
+  <div id="drawerHead">
+    <span class="drawer-title">Menu</span>
+    <button id="menuClose" type="button" aria-label="Close menu" title="Close menu">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <section>
+    <input id="title" type="text" placeholder="Untitled pad" aria-label="Pad title" />
+    <div id="padRow">
+      <select id="padPicker" aria-label="Choose a pad" hidden></select>
+      <button id="newPad" class="menu-btn" type="button" hidden title="Start a new pad">
+        <span class="tile t-green"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">Pad</span>
+      </button>
+    </div>
+  </section>
 
-<div id="tools" hidden>
-  <button type="button" data-cmd="bold" title="Bold"><b>B</b></button>
-  <button type="button" data-cmd="italic" title="Italic"><i>I</i></button>
-  <button type="button" data-cmd="underline" title="Underline"><u>U</u></button>
-  <span class="sep"></span>
-  <select id="fontSel" aria-label="Font">
-    <option value="">Font</option>
-    <option value="-apple-system,'Segoe UI',Roboto,sans-serif">Sans</option>
-    <option value="Georgia,'Times New Roman',serif">Serif</option>
-    <option value="ui-monospace,Menlo,Consolas,monospace">Mono</option>
-    <option value="'Segoe Print','Bradley Hand','Comic Sans MS',cursive">Handwriting</option>
-  </select>
-  <select id="sizeSel" aria-label="Text size">
-    <option value="">Size</option>
-    <option value="2">Small</option>
-    <option value="3">Normal</option>
-    <option value="5">Large</option>
-    <option value="6">Huge</option>
-  </select>
-  <input type="color" id="colorPick" value="#c0392b" aria-label="Text color" title="Text color" />
-  <span class="sep"></span>
-  <button id="iconBtn" type="button" title="Insert your own icon image">Insert icon…</button>
-  <input type="file" id="iconFile" accept="image/*" hidden />
-  <span class="hint">…or paste an image straight into the page</span>
-  <span class="spacer"></span>
-  <button id="clearBtn" type="button">Clear page</button>
-</div>
+  <!-- Style: everyday formatting first -->
+  <section class="group" data-group="style" aria-label="Style">
+    <button class="group-head" type="button" aria-expanded="true" aria-controls="groupStyle" title="Style">
+      <span class="tile t-purple">Aa</span><span class="g-lbl">Style</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+    </button>
+    <div class="group-body" id="groupStyle">
+      <div id="tools">
+        <div class="tool-row">
+          <button type="button" data-cmd="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-3"/></svg></button>
+          <button type="button" data-cmd="redo" title="Redo" aria-label="Redo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15.5 5 4 4-4 4"/><path d="M19.5 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+          <button type="button" data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+          <button type="button" data-cmd="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+          <button type="button" data-cmd="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+        </div>
+        <div class="tool-row">
+          <select id="fontSel" aria-label="Font family" title="Font family">
+            <option value="">Font family</option>
+            <option value="-apple-system,'Segoe UI',Roboto,sans-serif">Sans Serif</option>
+            <option value="Georgia,'Times New Roman',serif">Serif</option>
+            <option value="ui-monospace,Menlo,Consolas,monospace">Fixed Width</option>
+            <option value="'Segoe Print','Bradley Hand','Comic Sans MS',cursive">Handwriting</option>
+            <option value="'Graduate','Arial Black',Impact,'Franklin Gothic Heavy',sans-serif" style="font-family:'Graduate','Arial Black',Impact,sans-serif">College</option>
+          </select>
+          <select id="sizeSel" aria-label="Font size" title="Font size">
+            <option value="">Font size</option>
+            <option value="2">Small</option>
+            <option value="3">Normal</option>
+            <option value="5">Large</option>
+            <option value="6">Huge</option>
+          </select>
+        </div>
+        <div class="color-pair">
+          <label class="color-row"><span>Text color</span> <input type="color" id="colorPick" value="#c0392b" aria-label="Text color" title="Text color" /></label>
+          <label class="color-row"><span>Highlight</span> <input type="color" id="bgPick" value="#fff3a6" aria-label="Background / highlight color" title="Background / highlight color" /></label>
+        </div>
+        <p class="tool-sub">Header border &amp; shading</p>
+        <div class="header-tools">
+          <div class="tool-row header-row">
+            <input type="color" id="headerPick" value="#8a8f98" aria-label="Header border and shading color" title="Header color" />
+            <button id="headerBoxBtn" type="button" title="Give the selected text (or current line) a border and shading that fit the text">Header box</button>
+            <button id="headerBoxRemove" type="button" title="Remove the header border and shading">Remove</button>
+          </div>
+          <p class="hint">Select a header (or click in its line), pick a color, then Header box. It fits the text and scales with its size.</p>
+        </div>
+        <div class="tool-row">
+          <button type="button" data-cmd="justifyLeft" title="Align left" aria-label="Align left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 11h10M4 16h13"/></svg></button>
+          <button type="button" data-cmd="justifyCenter" title="Align center" aria-label="Align center"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M7 11h10M5.5 16h13"/></svg></button>
+          <button type="button" data-cmd="justifyRight" title="Align right" aria-label="Align right"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M10 11h10M7 16h13"/></svg></button>
+          <button type="button" data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10"/><circle cx="5" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="5" cy="18" r="1.6" fill="currentColor" stroke="none"/></svg></button>
+          <button type="button" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M11 6h9M11 12h9M11 18h9"/><path d="M4.5 4.5 6 3.8V8M3.8 11.5h3l-3 3h3.2M4 17.5c.8-.8 3-.6 3 .8 0 1.3-2.2 1.6-3 .8" stroke-width="1.7"/></svg></button>
+          <button type="button" data-cmd="outdent" title="Decrease indent" aria-label="Decrease indent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M7.5 8.5 4 12l3.5 3.5"/></svg></button>
+          <button type="button" data-cmd="indent" title="Increase indent" aria-label="Increase indent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6h9M11 12h9M11 18h9M4 8.5 7.5 12 4 15.5"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<div id="stage">
+  <!-- Write: surfaces, sticky notes, photos/icons -->
+  <section class="group" data-group="write" aria-label="Write">
+    <button class="group-head" type="button" aria-expanded="true" aria-controls="groupWrite" title="Write">
+      <span class="tile t-coral"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4z"/></svg></span><span class="g-lbl">Write</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+    </button>
+    <div class="group-body" id="groupWrite">
+      <div id="surfaceGrid">
+        <button type="button" class="surface-btn" data-surface-btn="spiral" title="Spiral notebook" aria-label="Spiral notebook"><span class="thumb thumb-spiral"></span><span class="lbl">Spiral</span></button>
+        <button type="button" class="surface-btn" data-surface-btn="legal" title="Yellow legal pad" aria-label="Yellow legal pad"><span class="thumb thumb-legal"></span><span class="lbl">Legal pad</span></button>
+        <button type="button" class="surface-btn" data-surface-btn="cork" title="Cork board" aria-label="Cork board"><span class="thumb thumb-cork"></span><span class="lbl">Cork</span></button>
+        <button type="button" class="surface-btn" data-surface-btn="whiteboard" title="Whiteboard" aria-label="Whiteboard"><span class="thumb thumb-whiteboard"></span><span class="lbl">Whiteboard</span></button>
+        <button type="button" class="surface-btn" data-surface-btn="white" title="White page" aria-label="White page"><span class="thumb thumb-white"></span><span class="lbl">White</span></button>
+        <button type="button" class="surface-btn" data-surface-btn="gray" title="Light gray page" aria-label="Light gray page"><span class="thumb thumb-gray"></span><span class="lbl">Gray</span></button>
+      </div>
+      <div class="write-actions">
+        <button id="addSticky" class="menu-btn" type="button" title="Add a sticky note">
+          <span class="tile t-mustard"><svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2" fill="#fff3a6"/><path d="M4 15h16v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" fill="#f2b705"/></svg></span><span class="lbl">Sticky note</span>
+        </button>
+        <button id="iconBtn" class="menu-btn" type="button" title="Insert a photo or your own icon image">
+          <span class="tile t-blue"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.8" fill="#fff" stroke="none"/><path d="m5 17 4.5-4 3 2.5L16 12l3 3"/></svg></span><span class="lbl">Photo / icon</span>
+        </button>
+      </div>
+      <input type="file" id="iconFile" accept="image/*" hidden />
+      <p class="side-hint">…or paste a photo (or icon) straight into the page</p>
+    </div>
+  </section>
+
+  <!-- Pad: size, zoom, and the rarely-used file actions -->
+  <section class="group" data-group="pad" aria-label="Pad">
+    <button class="group-head" type="button" aria-expanded="false" aria-controls="groupPad" title="Pad">
+      <span class="tile t-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2" fill="#fff" stroke="none"/><circle cx="9" cy="16" r="2.2" fill="#fff" stroke="none"/></svg></span><span class="g-lbl">Pad</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
+    </button>
+    <div class="group-body" id="groupPad" hidden>
+      <div class="size-head">
+        <p class="sec-label">Page size</p>
+        <p id="sizeLabel">78%</p>
+      </div>
+      <input id="sizeRange" type="range" min="50" max="100" step="2" value="78" aria-label="Page width percent" />
+      <p class="sec-label">Text zoom</p>
+      <div id="zoomRow">
+        <button id="zoomOut" type="button" title="Zoom text out">−</button>
+        <button id="zoomLabel" type="button" title="Reset text zoom">100%</button>
+        <button id="zoomIn" type="button" title="Zoom text in">+</button>
+      </div>
+      <button id="backup" class="menu-btn" type="button" title="Download a .txt copy of this pad">
+        <span class="tile t-blue"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4.5 19.5h15"/></svg></span><span class="lbl">Backup .txt</span>
+      </button>
+      <button id="exportAll" class="menu-btn" type="button" title="Download every pad in one file">
+        <span class="tile t-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0 4.5 4.5M12 4 7.5 8.5M4.5 19.5h15"/></svg></span><span class="lbl">Export all pads</span>
+      </button>
+      <button id="restoreBtn" class="menu-btn" type="button" title="Restore pads from an export file">
+        <span class="tile t-pink"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9a8 8 0 1 1-.6 5M4 4v5h5"/></svg></span><span class="lbl">Restore…</span>
+      </button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden />
+      <button id="clearBtn" class="menu-btn" type="button" title="Clear this page">
+        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span><span class="lbl">Clear page</span>
+      </button>
+      <button id="deletePad" class="menu-btn" type="button" hidden title="Delete this pad">
+        <span class="tile t-red"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h15M9.5 6V4h5v2m-8 0 1 14h9l1-14"/></svg></span><span class="lbl">Delete pad</span>
+      </button>
+    </div>
+  </section>
+
+  <div id="sideFoot">
+    <span id="status" role="status">Ready</span>
+    <span id="count">0 words</span>
+    <span id="surfaceLabel"></span>
+    <span id="padLabel"></span>
+  </div>
+</aside>
+
+<main id="stage">
   <div id="page" data-surface="spiral">
     <div id="editor" contenteditable="true" data-placeholder="Start writing…" aria-label="Notes"></div>
     <div id="stickies"></div>
   </div>
-</div>
+</main>
 
-<footer>
-  <span id="count">0 words</span>
-  <span id="surfaceLabel"></span>
-  <span id="padLabel"></span>
-</footer>
 
 <script>
 "use strict";
@@ -296,13 +686,16 @@ if (SURFACES.indexOf(startSurface) === -1) startSurface = "";
 
 var currentId = "";
 var zoom = 1;
+var pageSize = 78;
 var saveTimer = null;
 var savedRange = null;
 
 var els = {};
-["padPicker","newPad","title","surface","addSticky","toolsBtn","tools","status",
- "zoomOut","zoomIn","zoomLabel","backup","deletePad","editor","page","stickies",
- "count","surfaceLabel","padLabel","fontSel","sizeSel","colorPick","iconBtn",
+["menuToggle","menuBackdrop","menuClose","sidebar",
+ "padPicker","newPad","title","addSticky","tools","status",
+ "zoomOut","zoomIn","zoomLabel","backup","exportAll","restoreBtn","restoreFile",
+ "deletePad","editor","page","stickies","sizeRange","sizeLabel",
+ "count","surfaceLabel","padLabel","fontSel","sizeSel","colorPick","bgPick","headerPick","headerBoxBtn","headerBoxRemove","iconBtn",
  "iconFile","clearBtn"].forEach(function(id){ els[id] = document.getElementById(id); });
 
 function slugify(s){
@@ -338,7 +731,7 @@ function loadPad(id){
 function blankPad(id){
   return {
     title: prettyName(id), html: "", surface: startSurface || "spiral",
-    stickies: [], zoom: 1, updatedAt: Date.now()
+    stickies: [], zoom: 1, pageSize: 78, updatedAt: Date.now()
   };
 }
 function ensurePad(id){
@@ -392,8 +785,23 @@ function updateCount(){
 function applySurface(surface){
   if (SURFACES.indexOf(surface) === -1) surface = "spiral";
   els.page.setAttribute("data-surface", surface);
-  els.surface.value = surface;
+  var btns = document.querySelectorAll("[data-surface-btn]");
+  for (var i = 0; i < btns.length; i++) {
+    var on = btns[i].getAttribute("data-surface-btn") === surface;
+    btns[i].classList.toggle("active", on);
+    btns[i].setAttribute("aria-pressed", String(on));
+  }
   els.surfaceLabel.textContent = SURFACE_NAMES[surface];
+}
+/* Overall page size: width as a % of the window/embed, saved per pad.
+   Independent of text zoom, so ruled lines stay aligned. */
+function applyPageSize(p){
+  pageSize = Math.min(100, Math.max(50, Math.round(Number(p) || 78)));
+  els.page.style.setProperty("--page-w", pageSize + "%");
+  els.sizeRange.value = pageSize;
+  els.sizeLabel.textContent = pageSize + "%";
+  var nodes = els.stickies.children;
+  for (var j = 0; j < nodes.length; j++) clampSticky(nodes[j]);
 }
 function applyZoom(z){
   zoom = Math.min(1.5, Math.max(0.6, Math.round(z * 10) / 10));
@@ -537,11 +945,15 @@ function renderStickies(list){
 }
 els.addSticky.addEventListener("click", function(){
   var n = els.stickies.children.length;
+  /* on the cork board, stickies start flat pink + cyan like the reference */
+  var palette = els.page.getAttribute("data-surface") === "cork"
+    ? ["#f97ba6","#4fd8e8","#fff3a6","#c9f0d8","#ffe3c2"] : STICKY_COLORS;
   var el = makeSticky({
     x: 8 + (n % 4) * 16, y: 70 + (n % 5) * 46,
-    color: STICKY_COLORS[n % STICKY_COLORS.length], text: ""
+    color: palette[n % palette.length], text: ""
   });
   bringToFront(el);
+  closeMenuIfMobile();
   el.querySelector(".sticky-text").focus();
   queueSave();
 });
@@ -559,13 +971,15 @@ function openPad(id){
     }).join("");
   }
   els.editor.innerHTML = sanitize(html);
+  syncHeaderBoxes();
   applySurface(pad.surface);
   applyZoom(typeof pad.zoom === "number" ? pad.zoom : 1);
+  applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 78);
   renderStickies(pad.stickies);
   document.title = pad.title || "Notepad";
   els.padLabel.textContent = "pad: " + id;
   store(LAST_KEY, id);
-  disarm(els.deletePad, "Delete");
+  disarm(els.deletePad, "Delete pad");
   disarm(els.clearBtn, "Clear page");
   refreshPicker();
   updateCount();
@@ -579,6 +993,7 @@ function saveNow(){
     surface: els.page.getAttribute("data-surface"),
     stickies: stickyData(),
     zoom: zoom,
+    pageSize: pageSize,
     updatedAt: Date.now()
   }));
   if (!storageIsReal) {
@@ -605,13 +1020,15 @@ function arm(btn, label, action){
     return;
   }
   btn.setAttribute("data-armed", "1");
-  btn.textContent = "Sure?";
+  var lbl = btn.querySelector(".lbl");
+  if (lbl) lbl.textContent = "Sure?"; else btn.textContent = "Sure?";
   btn.classList.add("armed");
   setTimeout(function(){ disarm(btn, label); }, 3000);
 }
 function disarm(btn, label){
   btn.removeAttribute("data-armed");
-  btn.textContent = label;
+  var lbl = btn.querySelector(".lbl");
+  if (lbl) lbl.textContent = label; else btn.textContent = label;
   btn.classList.remove("armed");
 }
 
@@ -629,9 +1046,19 @@ if (pinnedId) {
 }
 
 els.title.addEventListener("input", queueSave);
-els.editor.addEventListener("input", function(){ updateCount(); queueSave(); });
-els.surface.addEventListener("change", function(){
-  applySurface(els.surface.value);
+els.editor.addEventListener("input", function(){ syncHeaderBoxes(); updateCount(); queueSave(); });
+var surfaceBtns = document.querySelectorAll("[data-surface-btn]");
+for (var sb = 0; sb < surfaceBtns.length; sb++) {
+  (function(btn){
+    btn.addEventListener("click", function(){
+      applySurface(btn.getAttribute("data-surface-btn"));
+      queueSave();
+      closeMenuIfMobile();
+    });
+  })(surfaceBtns[sb]);
+}
+els.sizeRange.addEventListener("input", function(){
+  applyPageSize(Number(els.sizeRange.value));
   queueSave();
 });
 els.padPicker.addEventListener("change", function(){
@@ -650,7 +1077,7 @@ els.newPad.addEventListener("click", function(){
   els.title.select();
 });
 els.deletePad.addEventListener("click", function(){
-  arm(els.deletePad, "Delete", function(){
+  arm(els.deletePad, "Delete pad", function(){
     var ids = loadIndex().filter(function(id){ return id !== currentId; });
     try { storage.removeItem(PREFIX + "pad:" + currentId); } catch (e) {}
     saveIndex(ids);
@@ -671,16 +1098,65 @@ els.zoomIn.addEventListener("click", function(){ applyZoom(zoom + 0.1); queueSav
 els.zoomOut.addEventListener("click", function(){ applyZoom(zoom - 0.1); queueSave(); });
 els.zoomLabel.addEventListener("click", function(){ applyZoom(1); queueSave(); });
 
-/* tools panel + formatting (selection is kept while using the controls) */
-els.toolsBtn.addEventListener("click", function(){
-  var open = els.tools.hidden;
-  els.tools.hidden = !open;
-  els.toolsBtn.setAttribute("aria-expanded", String(open));
+/* Mobile menu drawer: on narrow screens the menu starts closed and the
+   hamburger (three lines) button at the top-left toggles it. The same
+   button, the drawer's close button, tapping the dimmed backdrop, or
+   Escape closes it. On wide screens the sidebar is always visible and
+   these controls are hidden. */
+var narrowQuery = window.matchMedia("(max-width: 720px)");
+function setMenu(open){
+  document.body.classList.toggle("menu-open", !!open);
+  els.menuToggle.setAttribute("aria-expanded", String(!!open));
+  els.menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+}
+function menuIsOpen(){ return document.body.classList.contains("menu-open"); }
+function closeMenuIfMobile(){ if (narrowQuery.matches) setMenu(false); }
+els.menuToggle.addEventListener("click", function(){ setMenu(!menuIsOpen()); });
+els.menuClose.addEventListener("click", function(){ setMenu(false); });
+els.menuBackdrop.addEventListener("click", function(){ setMenu(false); });
+document.addEventListener("keydown", function(e){
+  if (e.key === "Escape" && menuIsOpen()) setMenu(false);
 });
+/* growing past the breakpoint restores the permanent sidebar */
+function onNarrowChange(){ if (!narrowQuery.matches) setMenu(false); }
+if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", onNarrowChange);
+else if (narrowQuery.addListener) narrowQuery.addListener(onNarrowChange);
+
+/* Collapsible sidebar groups (Style / Write / Pad). Open/closed state is
+   remembered between visits, globally rather than per pad. Defaults:
+   Style and Write open (everyday tools first), Pad closed. */
+var GROUPS_KEY = PREFIX + "groups";
+var groupState = { style: true, write: true, pad: false };
+try {
+  var savedGroups = JSON.parse(read(GROUPS_KEY) || "null");
+  if (savedGroups && typeof savedGroups === "object") {
+    ["style", "write", "pad"].forEach(function(name){
+      if (typeof savedGroups[name] === "boolean") groupState[name] = savedGroups[name];
+    });
+  }
+} catch (e) {}
+document.querySelectorAll(".group").forEach(function(group){
+  var name = group.getAttribute("data-group");
+  var head = group.querySelector(".group-head");
+  var body = group.querySelector(".group-body");
+  function render(){
+    body.hidden = !groupState[name];
+    head.setAttribute("aria-expanded", String(!!groupState[name]));
+  }
+  head.addEventListener("click", function(){
+    groupState[name] = !groupState[name];
+    render();
+    store(GROUPS_KEY, JSON.stringify(groupState));
+  });
+  render();
+});
+
+/* formatting (selection is kept while using the controls) */
 document.addEventListener("selectionchange", function(){
   var sel = window.getSelection();
   if (sel && sel.rangeCount && els.editor.contains(sel.anchorNode)) {
     savedRange = sel.getRangeAt(0).cloneRange();
+    refreshToolStates();
   }
 });
 function restoreSelection(){
@@ -691,11 +1167,40 @@ function restoreSelection(){
     sel.addRange(savedRange);
   }
 }
+try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
 function exec(cmd, value){
   restoreSelection();
+  try { document.execCommand("styleWithCSS", false, true); } catch (e) {}
   document.execCommand(cmd, false, value || null);
+  /* keep the saved selection in sync so the next control acts on it too */
+  var sel = window.getSelection();
+  if (sel && sel.rangeCount && els.editor.contains(sel.anchorNode)) {
+    savedRange = sel.getRangeAt(0).cloneRange();
+  }
+  syncHeaderBoxes();
+  refreshToolStates();
   updateCount();
   queueSave();
+}
+/* highlight the buttons that are active at the cursor/selection */
+var STATE_CMDS = ["bold","italic","underline","justifyLeft","justifyCenter",
+  "justifyRight","insertUnorderedList","insertOrderedList"];
+function refreshToolStates(){
+  var btns = els.tools.querySelectorAll("[data-cmd]");
+  for (var i = 0; i < btns.length; i++) {
+    var cmd = btns[i].getAttribute("data-cmd");
+    var on = false;
+    if (STATE_CMDS.indexOf(cmd) !== -1) {
+      try { on = document.queryCommandState(cmd); } catch (e) {}
+    }
+    btns[i].classList.toggle("on", !!on);
+    btns[i].setAttribute("aria-pressed", String(!!on));
+  }
+  if (els.headerBoxBtn) {
+    var inBox = !!enclosingHeaderBox();
+    els.headerBoxBtn.classList.toggle("on", inBox);
+    els.headerBoxBtn.setAttribute("aria-pressed", String(inBox));
+  }
 }
 var cmdBtns = els.tools.querySelectorAll("[data-cmd]");
 for (var i = 0; i < cmdBtns.length; i++) {
@@ -713,34 +1218,288 @@ els.sizeSel.addEventListener("change", function(){
   els.sizeSel.value = "";
 });
 els.colorPick.addEventListener("input", function(){ exec("foreColor", els.colorPick.value); });
-
-/* custom icons: upload a file, or paste an image into the page */
-function insertIcon(dataUrl){
-  if (dataUrl.length > 700000) {
-    setStatus("That image is large — it may not fit in browser storage", "err");
-  }
+els.bgPick.addEventListener("input", function(){
   restoreSelection();
-  document.execCommand("insertImage", false, dataUrl);
+  if (!document.execCommand("hiliteColor", false, els.bgPick.value)) {
+    document.execCommand("backColor", false, els.bgPick.value);
+  }
+  var sel = window.getSelection();
+  if (sel && sel.rangeCount && els.editor.contains(sel.anchorNode)) {
+    savedRange = sel.getRangeAt(0).cloneRange();
+  }
+  updateCount();
+  queueSave();
+});
+
+/* ---------- header border & shading ----------
+   Wraps the selection (or the whole current line) in an inline-block
+   box, so its width shrink-wraps the text instead of spanning the page.
+   Border/padding/radius are in em; syncHeaderBoxes keeps the box's
+   font-size matched to the largest text inside, so the box scales
+   when the text size changes later. Inline styles + class save with
+   the pad and survive Export/Restore like other formatting. */
+function tintOf(hex){
+  var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
+  if (!m) return "#f1f2f3";
+  var n = parseInt(m[1], 16);
+  function mix(c){ return Math.round(c * 0.14 + 255 * 0.86); }
+  function part(c){ var v = mix(c).toString(16); return v.length === 1 ? "0" + v : v; }
+  return "#" + part((n >> 16) & 255) + part((n >> 8) & 255) + part(n & 255);
+}
+function enclosingHeaderBox(){
+  var node = null;
+  if (savedRange) node = savedRange.startContainer;
+  else {
+    var sel = window.getSelection();
+    if (sel && sel.rangeCount) node = sel.anchorNode;
+  }
+  if (!node) return null;
+  if (node.nodeType !== 1) node = node.parentElement;
+  while (node && node !== els.editor) {
+    if (node.classList && node.classList.contains("header-box")) return node;
+    node = node.parentElement;
+  }
+  return null;
+}
+function syncHeaderBoxes(){
+  if (!els.editor) return;
+  var boxes = els.editor.querySelectorAll(".header-box");
+  for (var i = 0; i < boxes.length; i++) {
+    var box = boxes[i];
+    box.style.fontSize = "";
+    var inherited = parseFloat(window.getComputedStyle(box).fontSize) || 0;
+    var max = 0;
+    var walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT);
+    var textNode;
+    while ((textNode = walker.nextNode())) {
+      if (!textNode.textContent.trim()) continue;
+      var parent = textNode.parentElement;
+      if (parent) {
+        var size = parseFloat(window.getComputedStyle(parent).fontSize) || 0;
+        if (size > max) max = size;
+      }
+    }
+    /* only pin the size when the text inside differs from what the box
+       inherits, so plain headers keep scaling naturally with zoom/surface,
+       while Small..Huge text gets a box matched to its own size */
+    if (max && Math.abs(max - inherited) > 0.5) box.style.fontSize = max + "px";
+  }
+}
+function paintHeaderBox(box, color){
+  box.setAttribute("data-color", color);
+  box.style.borderColor = color;
+  box.style.backgroundColor = tintOf(color);
+}
+function unwrapHeaderBox(box){
+  var parent = box.parentNode;
+  if (!parent) return;
+  var range = document.createRange();
+  range.selectNodeContents(box);
+  var first = box.firstChild, last = box.lastChild;
+  while (box.firstChild) parent.insertBefore(box.firstChild, box);
+  box.remove();
+  els.editor.focus();
+  var sel = window.getSelection();
+  sel.removeAllRanges();
+  if (first && last) {
+    range.setStartBefore(first);
+    range.setEndAfter(last);
+    sel.addRange(range);
+    savedRange = range.cloneRange();
+  }
+  refreshToolStates();
   updateCount();
   queueSave();
 }
-els.iconBtn.addEventListener("click", function(){ els.iconFile.click(); });
-els.iconFile.addEventListener("change", function(){
-  var file = els.iconFile.files && els.iconFile.files[0];
-  els.iconFile.value = "";
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(){ insertIcon(String(reader.result)); };
-  reader.readAsDataURL(file);
+function applyHeaderBox(){
+  restoreSelection();
+  var color = els.headerPick.value || "#8a8f98";
+  var existing = enclosingHeaderBox();
+  if (existing) {
+    /* same color again = toggle off; a new color recolors the box */
+    if ((existing.getAttribute("data-color") || "").toLowerCase() === color.toLowerCase()) {
+      unwrapHeaderBox(existing);
+    } else {
+      paintHeaderBox(existing, color);
+      refreshToolStates();
+      queueSave();
+    }
+    return;
+  }
+  var sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  var range = sel.getRangeAt(0);
+  if (!els.editor.contains(range.startContainer)) return;
+  if (range.collapsed) {
+    /* no selection: box the whole current line/paragraph */
+    var node = range.startContainer;
+    if (node.nodeType !== 1) node = node.parentElement;
+    var block = node;
+    while (block && block !== els.editor &&
+           !/^(DIV|P|LI|H[1-6]|BLOCKQUOTE)$/.test(block.tagName)) {
+      block = block.parentElement;
+    }
+    if (block && block !== els.editor) {
+      range.selectNodeContents(block);
+    } else if (node && node !== els.editor) {
+      range.selectNode(node);
+    } else {
+      range.selectNodeContents(els.editor);
+    }
+    if (!range.toString().trim()) {
+      range.deleteContents();
+      range.insertNode(document.createTextNode("Header"));
+      range.selectNodeContents(block && block !== els.editor ? block : els.editor);
+    }
+  }
+  var box = document.createElement("span");
+  box.className = "header-box";
+  paintHeaderBox(box, color);
+  try {
+    range.surroundContents(box);
+  } catch (e) {
+    box.appendChild(range.extractContents());
+    range.insertNode(box);
+  }
+  /* drop empty husks a partial selection may have left inside */
+  if (!box.textContent.trim() && !box.querySelector("img")) {
+    box.textContent = "Header";
+  }
+  var after = document.createRange();
+  after.selectNodeContents(box);
+  sel.removeAllRanges();
+  sel.addRange(after);
+  savedRange = after.cloneRange();
+  syncHeaderBoxes();
+  refreshToolStates();
+  updateCount();
+  queueSave();
+}
+els.headerBoxBtn.addEventListener("mousedown", function(e){ e.preventDefault(); });
+els.headerBoxBtn.addEventListener("click", applyHeaderBox);
+els.headerBoxRemove.addEventListener("mousedown", function(e){ e.preventDefault(); });
+els.headerBoxRemove.addEventListener("click", function(){
+  restoreSelection();
+  var box = enclosingHeaderBox();
+  if (box) unwrapHeaderBox(box);
 });
-els.editor.addEventListener("paste", function(e){
+/* picking a new color while the cursor is in a header box recolors it live */
+els.headerPick.addEventListener("input", function(){
+  var box = enclosingHeaderBox();
+  if (box) { paintHeaderBox(box, els.headerPick.value); queueSave(); }
+});
+
+/* Photos + custom icons: upload a file, paste, or drop an image.
+   Photos are downscaled/compressed before saving so browser storage
+   doesn't fill up; images with transparency stay small inline icons. */
+function insertImage(dataUrl, isPhoto){
+  restoreSelection();
+  var sel = window.getSelection();
+  if (!sel.rangeCount) return;
+  var range = sel.getRangeAt(0);
+  range.deleteContents();
+  var img = document.createElement("img");
+  img.src = dataUrl;
+  img.alt = isPhoto ? "Pasted photo" : "Icon";
+  if (isPhoto) img.className = "photo";
+  range.insertNode(img);
+  range.setStartAfter(img);
+  range.collapse(true);
+  sel.removeAllRanges();
+  sel.addRange(range);
+  savedRange = range.cloneRange();
+  setStatus(isPhoto ? "Photo added" : "Icon added", "ok");
+  updateCount();
+  queueSave();
+}
+function processImageFile(file){
+  if (!file || !/^image\//.test(file.type || "")) return;
+  var url = URL.createObjectURL(file);
+  var probe = new Image();
+  probe.onload = function(){
+    URL.revokeObjectURL(url);
+    var w = probe.naturalWidth, h = probe.naturalHeight;
+    if (!w || !h) return;
+    /* check for transparency: transparent art = icon, opaque = photo */
+    var scale = Math.min(1, 1200 / Math.max(w, h));
+    var canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(w * scale));
+    canvas.height = Math.max(1, Math.round(h * scale));
+    var ctx = canvas.getContext("2d");
+    ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+    var transparent = false;
+    try {
+      var data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      var seen = 0, clear = 0;
+      for (var i = 3; i < data.length; i += 64) { seen++; if (data[i] < 250) clear++; }
+      transparent = seen > 0 && clear / seen > 0.02;
+    } catch (e) {}
+    if (transparent) {
+      /* icon: keep transparency, cap at 320px so it stays light */
+      var iconScale = Math.min(1, 320 / Math.max(w, h));
+      if (iconScale < scale) {
+        canvas.width = Math.max(1, Math.round(w * iconScale));
+        canvas.height = Math.max(1, Math.round(h * iconScale));
+        ctx.drawImage(probe, 0, 0, canvas.width, canvas.height);
+      }
+      insertImage(canvas.toDataURL("image/png"), false);
+    } else {
+      /* photo: flatten onto white, save as compressed JPEG */
+      var flat = document.createElement("canvas");
+      flat.width = canvas.width; flat.height = canvas.height;
+      var fctx = flat.getContext("2d");
+      fctx.fillStyle = "#ffffff";
+      fctx.fillRect(0, 0, flat.width, flat.height);
+      fctx.drawImage(canvas, 0, 0);
+      insertImage(flat.toDataURL("image/jpeg", 0.82), true);
+    }
+  };
+  probe.onerror = function(){
+    URL.revokeObjectURL(url);
+    setStatus("Couldn't read that image", "err");
+  };
+  probe.src = url;
+}
+function imageFromClipboard(e){
   var items = (e.clipboardData && e.clipboardData.items) || [];
   for (var i = 0; i < items.length; i++) {
     if (items[i].type && items[i].type.indexOf("image/") === 0) {
+      return items[i].getAsFile();
+    }
+  }
+  return null;
+}
+els.iconBtn.addEventListener("click", function(){
+  closeMenuIfMobile();
+  els.iconFile.click();
+});
+els.iconFile.addEventListener("change", function(){
+  var file = els.iconFile.files && els.iconFile.files[0];
+  els.iconFile.value = "";
+  processImageFile(file);
+});
+/* paste a photo/icon straight into the page while writing */
+els.editor.addEventListener("paste", function(e){
+  var file = imageFromClipboard(e);
+  if (file) { e.preventDefault(); processImageFile(file); }
+});
+/* …and also when focus is outside the writing area (not in a field) */
+document.addEventListener("paste", function(e){
+  var t = e.target;
+  if (els.editor.contains(t)) return;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" ||
+      t.tagName === "SELECT" || t.isContentEditable)) return;
+  var file = imageFromClipboard(e);
+  if (file) { e.preventDefault(); processImageFile(file); }
+});
+/* dropping an image file onto the page works too */
+els.page.addEventListener("dragover", function(e){ e.preventDefault(); });
+els.page.addEventListener("drop", function(e){
+  var files = (e.dataTransfer && e.dataTransfer.files) || [];
+  for (var i = 0; i < files.length; i++) {
+    if (/^image\//.test(files[i].type || "")) {
       e.preventDefault();
-      var reader = new FileReader();
-      reader.onload = function(){ insertIcon(String(reader.result)); };
-      reader.readAsDataURL(items[i].getAsFile());
+      processImageFile(files[i]);
       return;
     }
   }
@@ -779,6 +1538,69 @@ els.backup.addEventListener("click", function(){
   a.click();
   a.remove();
   setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+
+
+/* Export every pad (formatting, stickies, surface, zoom, page size) in one
+   file, and Restore brings them back — e.g. after moving the file on GitHub. */
+function downloadBlob(blob, name){
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+}
+els.exportAll.addEventListener("click", function(){
+  saveNow();
+  var pads = {};
+  loadIndex().forEach(function(id){
+    var pad = loadPad(id);
+    if (pad) pads[id] = pad;
+  });
+  var payload = {
+    app: "notion-notepad", version: 1,
+    exportedAt: new Date().toISOString(),
+    index: Object.keys(pads), pads: pads
+  };
+  downloadBlob(new Blob([JSON.stringify(payload, null, 2) + "\n"],
+    { type: "application/json;charset=utf-8" }), "notion-notepad-pads.json");
+  setStatus("Exported " + Object.keys(pads).length + " pad(s)", "ok");
+});
+els.restoreBtn.addEventListener("click", function(){ els.restoreFile.click(); });
+els.restoreFile.addEventListener("change", function(){
+  var file = els.restoreFile.files && els.restoreFile.files[0];
+  els.restoreFile.value = "";
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    try {
+      var data = JSON.parse(String(reader.result));
+      var pads = data && data.pads;
+      if (!pads || typeof pads !== "object") throw new Error("bad file");
+      var ids = loadIndex();
+      var count = 0;
+      Object.keys(pads).forEach(function(rawId){
+        var id = slugify(rawId);
+        var pad = pads[rawId];
+        if (!id || !pad || typeof pad !== "object") return;
+        if (typeof pad.html === "string") pad.html = sanitize(pad.html);
+        if (!Array.isArray(pad.stickies)) pad.stickies = [];
+        if (store(PREFIX + "pad:" + id, JSON.stringify(pad))) {
+          if (ids.indexOf(id) === -1) ids.push(id);
+          count++;
+        }
+      });
+      if (!count) throw new Error("no pads");
+      saveIndex(ids);
+      openPad(ids.indexOf(currentId) !== -1 ? currentId : ids[0]);
+      setStatus("Restored " + count + " pad(s)", "ok");
+    } catch (e) {
+      setStatus("That file isn't a notepad export", "err");
+    }
+  };
+  reader.readAsText(file);
 });
 
 /* If the same pad is open in another embed/tab and changes there,
