@@ -22,33 +22,47 @@
 
   Same pad name = same notes in this browser on this device.
   Notes autosave to local storage; they do not sync between devices.
-  All controls live in the colored menu on the left, so the top-right
-  corner stays clear for Notion's embed popup. The menu is grouped into
-  collapsible Style (formatting), Write (surfaces, stickies, photos) and
-  Pad (page-size slider, zoom, export/restore) sections, and remembers
-  which groups you left open. Page size (overall width, slider only)
-  and text zoom are separate, and both are remembered per pad.
-  Use Backup for a .txt copy, or Export all pads / Restore to move
-  every pad between browsers or files.
-  On phones and in narrow embeds (720px and under) the menu starts
-  closed behind a hamburger (three lines) button at the top-left;
-  tap it to slide the menu in as a drawer, tap it again (or the
-  close button, or outside the drawer) to close it, so the page
-  itself gets the full width.
+  All controls live in a colored dock at the bottom of the screen,
+  so the top-right corner stays clear for Notion's embed popup and
+  the page gets the full width for typing. Tap a section in the
+  dock — Menu (pad title, pad picker, status), Style (formatting),
+  Write (surfaces, stickies, photos), Draw (finger drawing), or
+  Pad (page width + length sliders, zoom, export/restore) — and that section
+  pops up as a bottom menu above the dock. Tap it again, tap its
+  close button, tap the page, or press Escape to close it. Only
+  one bottom menu is open at a time. Page width and page length
+  (two sliders, so the page can be made wider, longer, or both)
+  and text zoom are separate, and all are remembered per pad.
+  The dock/section icons are bold flat-style artwork drawn as
+  inline SVG in this file, so the single HTML file stays
+  self-contained when it is copied to GitHub. Use Backup for a .txt copy, or Export all pads / Restore
+  to move every pad between browsers or files.
+  Drawing: tap Draw in the dock and its bottom menu pops up while
+  you write/draw on the page with a finger, mouse, or stylus using
+  a pen, pencil, marker, or eraser. Tap Done in that menu (or open
+  any other section) to go back to typing. Drawings autosave with
+  the pad, are included in Export all pads / Restore, and Clear
+  page removes them along with the text.
 -->
 <style>
   :root{
     --ink:#37352f; --stage:#e9e9e7; --good:#0f7b6c; --bad:#c0392b;
     --side:#16404f; --side-ink:#ffffff; --side-soft:rgba(255,255,255,.72);
     --side-chip:rgba(255,255,255,.10); --side-chip-hover:rgba(255,255,255,.18);
+    /* bottom dock + popup menus: --kb lifts them above an on-screen
+       keyboard when the browser reports one over the page */
+    --kb:0px; --sheet-h:320px;
+    --dock-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + var(--kb));
   }
   @media (prefers-color-scheme:dark){
     :root{ --stage:#191919; --good:#4dab9a; --bad:#e5736b; --side:#102f3a; }
   }
-  *{box-sizing:border-box}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{height:100%}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  button{touch-action:manipulation}
   body{
-    margin:0;background:var(--stage);color:var(--ink);display:flex;flex-direction:row;
+    margin:0;background:var(--stage);color:var(--ink);
     height:100dvh;overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   }
@@ -58,35 +72,77 @@
   button b,button i,button u{pointer-events:none}
   [hidden]{display:none !important}
 
-  /* ===== Left menu: bold flat color, flat icon tiles, no gradients/shadows =====
+  /* ===== Bottom dock + popup menus: bold flat color, flat icon tiles =====
      Every control lives here so the top-right corner stays clear for
-     Notion's embed popup. */
-  #sidebar{
-    flex:0 0 264px;width:264px;background:var(--side);color:var(--side-ink);
-    overflow-y:auto;overflow-x:hidden;padding:16px 14px 18px;
-    display:flex;flex-direction:column;gap:12px;
-  }
-  #sidebar section{display:flex;flex-direction:column;gap:8px}
+     Notion's embed popup and the page keeps the full width. Tap a
+     section in the dock and its menu pops up above the dock, the
+     same way the drawing menu always has. */
   .sec-label{font-size:12.5px;font-weight:700;color:#8fd8e8;margin:0}
-
-  /* collapsible groups: Style, Write, Pad */
-  .group{display:flex;flex-direction:column;gap:8px}
-  .group-head{
-    display:flex;align-items:center;gap:10px;width:100%;text-align:left;
-    border:0;border-radius:11px;background:var(--side-chip);color:var(--side-ink);
-    min-height:44px;padding:6px 10px 6px 7px;font-size:15px;font-weight:700;
+  #dock{
+    position:fixed;z-index:60;left:50%;transform:translateX(-50%);
+    bottom:var(--dock-bottom);
+    display:flex;gap:2px;padding:6px;border-radius:20px;
+    background:var(--side);color:var(--side-ink);
+    box-shadow:0 4px 22px rgba(10,25,30,.42);
+    max-width:calc(100vw - 12px);
   }
-  .group-head:hover{background:var(--side-chip-hover)}
-  .group-head .g-lbl{flex:1}
-  .group-head .chev{display:flex;transition:transform .18s ease}
-  .group-head .chev svg{width:18px;height:18px;display:block}
-  .group-head[aria-expanded="true"] .chev{transform:rotate(90deg)}
-  @media (prefers-reduced-motion:reduce){.group-head .chev{transition:none}}
-  .group-body{display:flex;flex-direction:column;gap:8px}
-  .group-body[hidden]{display:none}
+  .dock-btn{
+    position:relative;border:0;border-radius:15px;background:transparent;
+    color:var(--side-ink);min-width:66px;min-height:64px;padding:5px 8px 4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    font-size:11.5px;font-weight:700;line-height:1.1;
+  }
+  .dock-btn:hover{background:var(--side-chip-hover)}
+  /* bold flat-style section icons (inline SVG sprite below) */
+  .flat-icon{display:block;flex:0 0 auto;width:34px;height:34px}
+  .dock-btn .flat-icon{width:38px;height:38px}
+  .sheet-title .flat-icon{width:34px;height:34px}
+  .menu-btn .flat-icon{width:30px;height:30px}
+  .menu-btn .flat-icon.on-light{background:#ffffff;border-radius:50%;padding:2px}
+  .dock-btn.active{background:#ffffff;color:#16404f}
+  /* drawing is on but its menu is closed: mustard dot on the Draw button */
+  .dock-btn.drawing-on::after{
+    content:"";position:absolute;top:5px;right:7px;width:9px;height:9px;
+    border-radius:50%;background:#f2b705;border:2px solid var(--side);
+  }
+  .sheet{
+    position:fixed;z-index:59;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--dock-bottom) + 86px);
+    width:min(680px,calc(100vw - 16px));
+    max-height:min(62dvh,560px,calc(100dvh - var(--kb) - 118px));overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    background:var(--side);color:var(--side-ink);
+    border-radius:20px;padding:8px 16px 16px;
+    box-shadow:0 10px 36px rgba(10,25,30,.45);
+    animation:sheet-up .22s ease;
+  }
+  .sheet[hidden]{display:none}
+  @keyframes sheet-up{
+    from{opacity:0;transform:translate(-50%,16px)}
+    to{opacity:1;transform:translate(-50%,0)}
+  }
+  @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+  .sheet-head{
+    display:flex;align-items:center;gap:10px;min-height:48px;
+    position:sticky;top:-8px;background:var(--side);z-index:2;
+    padding-top:6px;margin-bottom:4px;
+  }
+  .sheet-head::before{
+    content:"";position:absolute;top:1px;left:50%;transform:translateX(-50%);
+    width:42px;height:4px;border-radius:2px;background:rgba(255,255,255,.35);
+  }
+  .sheet-title{flex:1;font-size:17px;font-weight:800;display:flex;align-items:center;gap:10px}
+  .sheet-close{
+    flex:0 0 40px;width:40px;height:40px;padding:0;border:0;border-radius:50%;
+    background:transparent;color:var(--side-ink);
+    display:flex;align-items:center;justify-content:center;
+  }
+  .sheet-close:hover{background:var(--side-chip-hover)}
+  .sheet-close .flat-icon{width:32px;height:32px}
+  .sheet-body{display:flex;flex-direction:column;gap:9px}
   #title{
     width:100%;border:0;background:#ffffff;color:#1d2b30;border-radius:10px;
-    font-size:16px;font-weight:700;padding:10px 12px;outline:none;
+    font-size:16px;font-weight:700;padding:10px 12px;outline:none;min-height:46px;
   }
   #title::placeholder{color:rgba(29,43,48,.45)}
   #padRow{display:flex;gap:6px}
@@ -112,8 +168,12 @@
   .t-green{background:#3bb273}.t-red{background:#e4572e}
   #newPad{flex:0 0 auto;width:auto;padding-right:12px}
 
-  /* surface picker: flat mini thumbnails */
-  #surfaceGrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px}
+  /* surface picker: flat mini thumbnails, one row in the wide sheet */
+  #surfaceGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
+  .pad-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .pad-actions .menu-btn{font-size:13px;padding-right:8px}
+  .pad-actions .tile{flex-basis:28px;width:28px;height:28px;border-radius:8px}
+  .pad-actions .tile svg{width:17px;height:17px}
   .surface-btn{
     border:3px solid transparent;border-radius:12px;background:var(--side-chip);
     color:var(--side-ink);padding:5px 4px 6px;display:flex;flex-direction:column;gap:5px;
@@ -143,10 +203,10 @@
   .thumb-white{background:#ffffff}
   .thumb-gray{background:#e7e7e4}
 
-  /* overall page size: slider only, no preset buttons */
+  /* page width + page length: two sliders, no preset buttons */
   .size-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-  #sizeRange{width:100%;accent-color:#f2b705;height:32px;margin:0;cursor:pointer}
-  #sizeLabel{font-size:13px;font-weight:700;color:#ffffff;margin:0}
+  #sizeRange,#lengthRange{width:100%;accent-color:#f2b705;height:32px;margin:0;cursor:pointer}
+  #sizeLabel,#lengthLabel,#drawSizeLabel{font-size:13px;font-weight:700;color:#ffffff;margin:0}
 
   /* zoom row */
   #zoomRow{display:flex;gap:6px;align-items:stretch}
@@ -157,7 +217,7 @@
   #zoomRow button:hover{background:var(--side-chip-hover)}
   #zoomLabel{flex:1.4 !important;font-size:13.5px !important}
 
-  /* formatting tools, opening downward inside the left menu */
+  /* formatting tools inside the Style popup menu */
   #tools{display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.07);
     border-radius:12px;padding:10px}
   #tools[hidden]{display:none}
@@ -192,23 +252,37 @@
   .side-hint{font-size:12px;color:var(--side-soft);margin:0;line-height:1.4}
   #clearBtn .tile{background:#f2542d}
 
-  #sideFoot{margin-top:auto;display:flex;flex-direction:column;gap:4px;
-    font-size:12.5px;color:var(--side-soft);padding-top:4px}
+  #sideFoot{display:flex;flex-direction:column;gap:4px;
+    font-size:12.5px;color:var(--side-soft);padding-top:6px}
   #status{font-weight:700;color:#ffffff;overflow-wrap:break-word}
   #status.ok{color:#7fe3b1}
   #status.err{color:#ffb59d}
 
-  /* ===== Stage: writing surface only, nothing in the top-right ===== */
-  #stage{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;padding:22px 22px 34px}
+  /* ===== Stage: writing surface only, nothing in the top-right.
+     Bottom padding keeps the last lines scrollable clear of the
+     dock, and clear of an open popup menu (--sheet-h is measured
+     in JS when a menu opens). ===== */
+  #stage{
+    height:100dvh;overflow-y:auto;overflow-x:hidden;
+    padding:22px 22px calc(118px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
+  body.sheet-open #stage{
+    padding-bottom:calc(var(--sheet-h) + 130px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
   #page{
-    --z:1; --rule:calc(32px * var(--z)); --page-w:78%;
-    position:relative;margin:0 auto;width:var(--page-w);min-width:min(540px,100%);
-    min-height:100%;border-radius:4px;
+    --z:1; --rule:calc(32px * var(--z)); --page-w:78%; --page-len:1;
+    position:relative;margin:0 auto;width:var(--page-w);max-width:1100px;min-width:min(540px,100%);
+    /* length slider: 100% fills the window/embed height as before
+       (100dvh minus the stage padding), more makes a longer page
+       to scroll, less a shorter one */
+    min-height:calc((100dvh - 140px) * var(--page-len));border-radius:4px;
+    display:flex;flex-direction:column;
     box-shadow:0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
     color:#2f2e2a;
   }
   #editor{
-    position:relative;z-index:2;outline:none;min-height:520px;
+    position:relative;z-index:2;outline:none;flex:1 0 auto;
+    min-height:calc(520px * min(var(--page-len),1));
     font-size:calc(17px * var(--z));line-height:var(--rule);
     padding:calc(var(--rule) * .18) 44px 60px;
     overflow-wrap:break-word;
@@ -374,83 +448,94 @@
       transparent 67%,transparent 78%,rgba(0,0,0,.2) 79%,rgba(0,0,0,.2) 86%,transparent 87%);
   }
 
-  /* Hamburger + backdrop + drawer header: narrow screens only.
-     On wide screens the menu is the permanent left sidebar above. */
-  #menuToggle,#menuBackdrop,#drawerHead{display:none}
+  /* ===== Drawing layer: canvas over the page, under the stickies.
+     It only captures touches in draw mode; otherwise typing, sticky
+     dragging, and scrolling work exactly as before. ===== */
+  #drawCanvas{
+    position:absolute;inset:0;z-index:4;width:100%;height:100%;
+    pointer-events:none;border-radius:inherit;
+  }
+  body.drawing #drawCanvas{pointer-events:auto;touch-action:none;cursor:crosshair}
+  body.drawing #editor{pointer-events:none}
+  body.drawing .sticky{pointer-events:none}
 
-  /* ===== Phones & narrow embeds (<=720px): no squeezed rail.
-     The menu starts closed; a hamburger (three lines) button at the
-     top-left slides it in as a full-height drawer over a dimmed
-     backdrop, and the same button (or the drawer's close button, or
-     tapping outside) closes it. The top-right corner stays clear
-     for Notion's embed popup, and the page gets the full width. */
-  @media (max-width:720px){
-    #menuToggle{
-      display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-      position:fixed;z-index:60;
-      top:calc(10px + env(safe-area-inset-top,0px));
-      left:calc(10px + env(safe-area-inset-left,0px));
-      width:48px;height:48px;padding:0;border:0;border-radius:14px;
-      background:var(--side);color:#ffffff;
-      box-shadow:0 2px 10px rgba(10,25,30,.35);
-      -webkit-tap-highlight-color:transparent;
+  /* Draw controls inside the Draw popup menu */
+  .draw-tool-row{display:flex;gap:6px}
+  .draw-tool-row button{
+    flex:1;border:0;border-radius:9px;background:#ffffff;color:#16404f;
+    min-height:44px;font-size:12.5px;font-weight:700;padding:4px 1px;
+  }
+  .draw-tool-row button:hover{background:#ffe9a8}
+  .draw-tool-row button.on{background:#f2b705;color:#4a3200}
+  .swatch-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+  .swatch{
+    flex:0 0 30px;width:30px;height:30px;border-radius:50%;padding:0;
+    border:2px solid rgba(255,255,255,.65);
+  }
+  .swatch.on{border-color:#f2b705;box-shadow:0 0 0 2px #16404f,0 0 0 4px #f2b705}
+  .swatch-row input[type="color"]{
+    width:42px;height:34px;padding:3px;border:0;border-radius:9px;
+    background:#ffffff;cursor:pointer;
+  }
+  #drawSize{width:100%;accent-color:#f2b705;height:32px;margin:0;cursor:pointer}
+  #drawToggle.on{background:#f2b705;color:#4a3200}
+
+  /* Brief status toast (photo added, exported, errors…) floating
+     above the dock / open menu; plain "Saved" stays in the Menu sheet */
+  #toast{
+    position:fixed;z-index:70;left:50%;transform:translateX(-50%);
+    bottom:calc(var(--dock-bottom) + 88px);
+    max-width:calc(100vw - 24px);padding:10px 16px;border-radius:999px;
+    background:#ffffff;color:#16404f;font-size:13.5px;font-weight:700;
+    box-shadow:0 4px 18px rgba(10,25,30,.35);text-align:center;
+    opacity:0;pointer-events:none;transition:opacity .2s ease;
+  }
+  body.sheet-open #toast{bottom:calc(var(--dock-bottom) + var(--sheet-h) + 92px)}
+  #toast.show{opacity:1}
+  #toast.err{background:#f2542d;color:#ffffff}
+  @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+
+  /* ===== Phones, tablets & narrow embeds (<=860px): the page gets
+     the full width, the dock stretches across the bottom with big
+     touch targets, and each section's menu pops up above it as a
+     sheet. The top-right corner stays clear for Notion's popup. */
+  @media (max-width:860px){
+    #dock{width:calc(100vw - 12px);justify-content:space-between}
+    .dock-btn{flex:1;min-width:0;min-height:64px}
+    .dock-btn .flat-icon{width:36px;height:36px}
+    .sheet{
+      width:calc(100vw - 12px);max-height:min(66dvh,560px,calc(100dvh - var(--kb) - 122px));
+      padding:8px 13px 14px;border-radius:18px;
+      bottom:calc(var(--dock-bottom) + 88px);
     }
-    #menuToggle .bar{display:block;width:22px;height:3px;border-radius:2px;background:currentColor}
-    /* open state inverts so the button reads clearly over the drawer */
-    body.menu-open #menuToggle{background:#ffffff;color:var(--side)}
-    #menuBackdrop{
-      display:block;position:fixed;inset:0;z-index:40;
-      background:rgba(10,25,30,.45);
-      opacity:0;pointer-events:none;transition:opacity .22s ease;
-    }
-    body.menu-open #menuBackdrop{opacity:1;pointer-events:auto}
-    #sidebar{
-      position:fixed;z-index:50;top:0;bottom:0;left:0;
-      width:min(85vw,320px);height:100dvh;
-      padding:calc(10px + env(safe-area-inset-top,0px)) 14px
-        calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-      transform:translateX(-105%);visibility:hidden;
-      transition:transform .24s ease,visibility 0s linear .24s;
-      box-shadow:6px 0 28px rgba(10,25,30,.35);
-      overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
-    }
-    body.menu-open #sidebar{
-      transform:translateX(0);visibility:visible;
-      transition:transform .24s ease;
-    }
-    /* drawer header row: hamburger overlays its left end, close at right */
-    #drawerHead{
-      display:flex;align-items:center;gap:10px;min-height:48px;
-      padding-left:56px;
-    }
-    #drawerHead .drawer-title{flex:1;font-size:17px;font-weight:800}
-    #menuClose{
-      flex:0 0 44px;width:44px;height:44px;padding:0;border:0;border-radius:12px;
-      background:var(--side-chip);color:var(--side-ink);
-      display:flex;align-items:center;justify-content:center;
-      -webkit-tap-highlight-color:transparent;
-    }
-    #menuClose svg{width:20px;height:20px;display:block}
-    /* drawer controls at normal proportions, comfortable touch targets,
-       labels that never break mid-word */
-    .menu-btn,.group-head{min-height:48px}
+    #surfaceGrid{grid-template-columns:1fr 1fr 1fr}
+    .thumb{height:34px}
+    .menu-btn{min-height:48px}
     .tool-row button{min-height:44px}
     .header-row button{white-space:nowrap;overflow-wrap:normal;word-break:normal}
     .color-pair input[type="color"]{height:40px}
     .header-row input[type="color"]{flex-basis:52px;width:52px;min-height:44px}
-    #sizeRange{height:40px}
+    #sizeRange,#lengthRange{height:40px}
     /* 16px form text stops iOS Safari auto-zooming on focus */
     #title,#padPicker,#tools select{font-size:16px}
     #padPicker{min-height:44px}
-    /* page: full phone width, clear of the hamburger, no sideways scroll.
-       The page-size slider still applies on wider screens; here the page
-       is clamped to the viewport so it can never overflow it. */
+    /* page: full phone width, no sideways scroll. The page-size
+       slider still applies on wider screens; here the page is
+       clamped to the viewport so it can never overflow it. */
     #stage{
-      padding:calc(68px + env(safe-area-inset-top,0px)) 10px
-        calc(26px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      padding:calc(12px + env(safe-area-inset-top,0px)) 8px
+        calc(112px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     }
-    #page{width:100%;min-width:0;max-width:100%}
-    #editor{padding-left:24px;padding-right:24px;min-height:420px}
+    body.sheet-open #stage{
+      padding-bottom:calc(var(--sheet-h) + 122px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    }
+    #page{width:100%;min-width:0;max-width:100%;
+      min-height:calc((100dvh - 124px - env(safe-area-inset-top,0px)
+        - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) * var(--page-len))}
+    #editor{padding-left:20px;padding-right:20px;min-height:calc(420px * min(var(--page-len),1))}
+    .draw-tool-row button{min-height:48px;font-size:13px}
+    #drawSize{height:40px}
+    .swatch{flex-basis:34px;width:34px;height:34px}
     #page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
       font-size:calc(16px * var(--z));
     }
@@ -477,45 +562,119 @@
     #page[data-surface="whiteboard"]{border-width:14px}
     #page[data-surface="whiteboard"]::after{left:-16px;right:-16px}
     /* stickies always fit inside the phone-width page */
-    .sticky{max-width:calc(100% - 12px);font-size:calc(16px * var(--z))}
-  }
-  @media (max-width:720px) and (prefers-reduced-motion:reduce){
-    #sidebar,#menuBackdrop{transition:none}
+    .sticky{width:min(190px,calc(100% - 24px));max-width:calc(100% - 12px);font-size:calc(16px * var(--z))}
   }
 </style>
 </head>
 <body>
-<!-- Phones / narrow embeds only: hamburger (three lines) at the top-left
-     opens and closes the menu drawer. Top-right stays clear. -->
-<button id="menuToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar" title="Menu">
-  <span class="bar" aria-hidden="true"></span>
-  <span class="bar" aria-hidden="true"></span>
-  <span class="bar" aria-hidden="true"></span>
-</button>
-<div id="menuBackdrop" aria-hidden="true"></div>
-<aside id="sidebar" aria-label="Notepad menu">
-  <div id="drawerHead">
-    <span class="drawer-title">Menu</span>
-    <button id="menuClose" type="button" aria-label="Close menu" title="Close menu">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
-    </button>
-  </div>
-  <section>
+<!-- Bold flat-style icon sprite: Menu, Style, Draw, close and
+     history artwork follow the icons supplied for the menu
+     sections; Write (plain spiral notebook) and Pad (page with
+     resize corners) are drawn to match the same split-tone
+     flat style. Inline SVG keeps this one file self-contained. -->
+<svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden">
+  <defs>
+    <linearGradient id="g-ring" gradientUnits="userSpaceOnUse" x1="0" x2="128"><stop offset=".5" stop-color="#55d8ef"/><stop offset=".5" stop-color="#319cd6"/></linearGradient>
+    <linearGradient id="g-lines" gradientUnits="userSpaceOnUse" x1="32" x2="96"><stop offset=".5" stop-color="#ffdf63"/><stop offset=".5" stop-color="#ffae42"/></linearGradient>
+    <linearGradient id="g-brush-pink" gradientUnits="userSpaceOnUse" x1="36" x2="92"><stop offset=".5" stop-color="#ff3377"/><stop offset=".5" stop-color="#cc295f"/></linearGradient>
+    <linearGradient id="g-brush-yellow" gradientUnits="userSpaceOnUse" x1="36" x2="92"><stop offset=".5" stop-color="#ffe470"/><stop offset=".5" stop-color="#fabe2c"/></linearGradient>
+    <linearGradient id="g-write-page" gradientUnits="userSpaceOnUse" x1="36" x2="102"><stop offset=".55" stop-color="#ffffff"/><stop offset=".55" stop-color="#e3e7f4"/></linearGradient>
+    <linearGradient id="g-card-frame" gradientUnits="userSpaceOnUse" x1="5" x2="123"><stop offset=".5" stop-color="#5a1a56"/><stop offset=".5" stop-color="#410d4a"/></linearGradient>
+    <linearGradient id="g-card-face" gradientUnits="userSpaceOnUse" x1="0" y1="46" x2="0" y2="108"><stop offset=".55" stop-color="#f6f7fd"/><stop offset=".55" stop-color="#e3e7f4"/></linearGradient>
+    <linearGradient id="g-squiggle" gradientUnits="userSpaceOnUse" x1="30" x2="92"><stop offset=".5" stop-color="#fe907a"/><stop offset=".5" stop-color="#fc5b3d"/></linearGradient>
+    <linearGradient id="g-pen" gradientUnits="userSpaceOnUse" x1="66" x2="124"><stop offset=".5" stop-color="#f6f7fd"/><stop offset=".5" stop-color="#d0d6eb"/></linearGradient>
+    <linearGradient id="g-pad-page" gradientUnits="userSpaceOnUse" x1="39" x2="89"><stop offset=".55" stop-color="#f6f7fd"/><stop offset=".55" stop-color="#dfe6f5"/></linearGradient>
+    <linearGradient id="g-close" gradientUnits="userSpaceOnUse" x1="5" x2="123"><stop offset=".5" stop-color="#ff0031"/><stop offset=".5" stop-color="#ae2538"/></linearGradient>
+    <linearGradient id="g-close-x" gradientUnits="userSpaceOnUse" x1="36" x2="92"><stop offset=".5" stop-color="#fff5f5"/><stop offset=".5" stop-color="#dfebf1"/></linearGradient>
+    <linearGradient id="g-history" gradientUnits="userSpaceOnUse" x1="0" x2="128"><stop offset=".5" stop-color="#1de8f1"/><stop offset=".5" stop-color="#1bd9de"/></linearGradient>
+  </defs>
+  <symbol id="icon-menu" viewBox="0 0 128 128">
+    <circle cx="64" cy="64" r="55" fill="none" stroke="url(#g-ring)" stroke-width="13"/>
+    <rect x="32" y="39" width="64" height="12" rx="6" fill="url(#g-lines)"/>
+    <rect x="32" y="58" width="64" height="12" rx="6" fill="url(#g-lines)"/>
+    <rect x="32" y="77" width="64" height="12" rx="6" fill="url(#g-lines)"/>
+  </symbol>
+  <symbol id="icon-style" viewBox="0 0 128 128">
+    <g transform="translate(-4.5 -4.5) scale(1.07) rotate(45 64 64)">
+      <path d="M40 8h48q4 0 4 4v30H36V12q0-4 4-4z" fill="url(#g-brush-pink)"/>
+      <path d="M36 42h56L75 83q-2 6 4 11a18 18 0 1 1-30 0q6-5 4-11z" fill="url(#g-brush-yellow)"/>
+      <circle cx="64" cy="104" r="4.5" fill="#d81b60"/>
+    </g>
+  </symbol>
+  <symbol id="icon-write" viewBox="0 0 128 128">
+    <rect x="36" y="8" width="68" height="112" rx="9" fill="url(#g-write-page)"/>
+    <rect x="52" y="16" width="4" height="96" rx="2" fill="#f2a7c3"/>
+    <rect x="60" y="29" width="34" height="7" rx="3.5" fill="#22b8e6"/>
+    <rect x="60" y="49" width="34" height="7" rx="3.5" fill="#22b8e6"/>
+    <rect x="60" y="69" width="34" height="7" rx="3.5" fill="#22b8e6"/>
+    <rect x="60" y="89" width="34" height="7" rx="3.5" fill="#22b8e6"/>
+    <rect x="60" y="106" width="24" height="7" rx="3.5" fill="#22b8e6"/>
+    <circle cx="45" cy="24" r="3.5" fill="#9a9a94"/><circle cx="45" cy="44" r="3.5" fill="#9a9a94"/>
+    <circle cx="45" cy="64" r="3.5" fill="#9a9a94"/><circle cx="45" cy="84" r="3.5" fill="#9a9a94"/>
+    <circle cx="45" cy="104" r="3.5" fill="#9a9a94"/>
+    <g fill="none" stroke="#f2b705" stroke-width="7">
+      <ellipse cx="36" cy="24" rx="12" ry="6.5"/><ellipse cx="36" cy="44" rx="12" ry="6.5"/>
+      <ellipse cx="36" cy="64" rx="12" ry="6.5"/><ellipse cx="36" cy="84" rx="12" ry="6.5"/>
+      <ellipse cx="36" cy="104" rx="12" ry="6.5"/>
+    </g>
+  </symbol>
+  <symbol id="icon-draw" viewBox="0 0 128 128">
+    <rect x="5" y="36" width="118" height="82" rx="11" fill="url(#g-card-frame)"/>
+    <rect x="15" y="46" width="98" height="62" fill="url(#g-card-face)"/>
+    <rect x="101" y="72" width="7" height="26" rx="3.5" fill="#c9d2ea"/>
+    <path d="M38 70c-6-14 14-22 24-13 9 8-3 17-16 19-11 2-10 17 4 19 15 2 32-5 37-15" fill="none" stroke="url(#g-squiggle)" stroke-width="9" stroke-linecap="round"/>
+    <path d="M66 76 104 20q5-8 14-4 9 4 4 13L86 82q-7 7-15 2-8-4-5-8z" fill="url(#g-pen)"/>
+    <path d="M66 76l20 6-7 7q-10-3-13-13z" fill="#b9c4e2"/>
+  </symbol>
+  <symbol id="icon-pad" viewBox="0 0 128 128">
+    <g transform="translate(-9.6 -9.6) scale(1.15)">
+    <rect x="39" y="30" width="50" height="68" rx="8" fill="url(#g-pad-page)"/>
+    <rect x="49" y="46" width="30" height="7" rx="3.5" fill="#319cd6"/>
+    <rect x="49" y="60" width="30" height="7" rx="3.5" fill="#ffae42"/>
+    <rect x="49" y="74" width="20" height="7" rx="3.5" fill="#17a398"/>
+    <path d="M30 46V34q0-12 12-12h12" fill="none" stroke="#fc5b3d" stroke-width="10" stroke-linecap="round"/>
+    <path d="M74 22h12q12 0 12 12v12" fill="none" stroke="#ef5da8" stroke-width="10" stroke-linecap="round"/>
+    <path d="M98 82v12q0 12-12 12H74" fill="none" stroke="#12b5a5" stroke-width="10" stroke-linecap="round"/>
+    <path d="M54 106H42q-12 0-12-12V82" fill="none" stroke="#f2b705" stroke-width="10" stroke-linecap="round"/>
+    </g>
+  </symbol>
+  <symbol id="icon-close" viewBox="0 0 128 128">
+    <circle cx="64" cy="64" r="59" fill="url(#g-close)"/>
+    <path d="M42 42l44 44M86 42 42 86" fill="none" stroke="url(#g-close-x)" stroke-width="17"/>
+  </symbol>
+  <symbol id="icon-history" viewBox="0 0 128 128">
+    <path d="M32 99A54 54 0 1 0 21 47" fill="none" stroke="url(#g-history)" stroke-width="17" stroke-linecap="round"/>
+    <polygon points="3,60 38,31 40,73" fill="#1de8f1"/>
+    <path d="M64 40v32h26" fill="none" stroke="#0067b3" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+</svg>
+<!-- Bottom popup menus: one per dock section below. Only one is
+     open at a time; each pops up above the dock like the drawing
+     menu, and the top-right corner stays clear for Notion. -->
+<section class="sheet" id="sheet-menu" data-sheet="menu" aria-label="Menu" hidden>
+  <div class="sheet-head"><span class="sheet-title"><svg class="flat-icon" aria-hidden="true"><use href="#icon-menu"></use></svg>Menu</span><button class="sheet-close" type="button" data-close-sheet aria-label="Close menu menu" title="Close"><svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></div>
+    <div class="sheet-body">
     <input id="title" type="text" placeholder="Untitled pad" aria-label="Pad title" />
     <div id="padRow">
       <select id="padPicker" aria-label="Choose a pad" hidden></select>
       <button id="newPad" class="menu-btn" type="button" hidden title="Start a new pad">
-        <span class="tile t-green"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">Pad</span>
+        <span class="tile t-green"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">New pad</span>
       </button>
     </div>
-  </section>
+    <div id="sideFoot">
+      <span id="status" role="status">Ready</span>
+      <span id="count">0 words</span>
+      <span id="surfaceLabel"></span>
+      <span id="padLabel"></span>
+    </div>
+    <p class="side-hint">Pick a section below — Style, Write, Draw, or Pad — and its menu pops up here at the bottom.</p>
+  </div>
+</section>
 
   <!-- Style: everyday formatting first -->
-  <section class="group" data-group="style" aria-label="Style">
-    <button class="group-head" type="button" aria-expanded="true" aria-controls="groupStyle" title="Style">
-      <span class="tile t-purple">Aa</span><span class="g-lbl">Style</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
-    </button>
-    <div class="group-body" id="groupStyle">
+  <section class="sheet" id="sheet-style" data-sheet="style" aria-label="Style" hidden>
+    <div class="sheet-head"><span class="sheet-title"><svg class="flat-icon" aria-hidden="true"><use href="#icon-style"></use></svg>Style</span><button class="sheet-close" type="button" data-close-sheet aria-label="Close style menu" title="Close"><svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></div>
+    <div class="sheet-body">
       <div id="tools">
         <div class="tool-row">
           <button type="button" data-cmd="undo" title="Undo" aria-label="Undo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 5 4.5 9l4 4"/><path d="M4.5 9H15a5 5 0 0 1 0 10h-3"/></svg></button>
@@ -568,11 +727,9 @@
   </section>
 
   <!-- Write: surfaces, sticky notes, photos/icons -->
-  <section class="group" data-group="write" aria-label="Write">
-    <button class="group-head" type="button" aria-expanded="true" aria-controls="groupWrite" title="Write">
-      <span class="tile t-coral"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4z"/></svg></span><span class="g-lbl">Write</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
-    </button>
-    <div class="group-body" id="groupWrite">
+  <section class="sheet" id="sheet-write" data-sheet="write" aria-label="Write" hidden>
+    <div class="sheet-head"><span class="sheet-title"><svg class="flat-icon" aria-hidden="true"><use href="#icon-write"></use></svg>Write</span><button class="sheet-close" type="button" data-close-sheet aria-label="Close write menu" title="Close"><svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></div>
+    <div class="sheet-body">
       <div id="surfaceGrid">
         <button type="button" class="surface-btn" data-surface-btn="spiral" title="Spiral notebook" aria-label="Spiral notebook"><span class="thumb thumb-spiral"></span><span class="lbl">Spiral</span></button>
         <button type="button" class="surface-btn" data-surface-btn="legal" title="Yellow legal pad" aria-label="Yellow legal pad"><span class="thumb thumb-legal"></span><span class="lbl">Legal pad</span></button>
@@ -594,23 +751,63 @@
     </div>
   </section>
 
-  <!-- Pad: size, zoom, and the rarely-used file actions -->
-  <section class="group" data-group="pad" aria-label="Pad">
-    <button class="group-head" type="button" aria-expanded="false" aria-controls="groupPad" title="Pad">
-      <span class="tile t-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2.2" fill="#fff" stroke="none"/><circle cx="9" cy="16" r="2.2" fill="#fff" stroke="none"/></svg></span><span class="g-lbl">Pad</span><span class="chev" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></span>
-    </button>
-    <div class="group-body" id="groupPad" hidden>
+  <!-- Draw: finger / mouse / stylus writing on the page -->
+  <section class="sheet" id="sheet-draw" data-sheet="draw" aria-label="Draw" hidden>
+    <div class="sheet-head"><span class="sheet-title"><svg class="flat-icon" aria-hidden="true"><use href="#icon-draw"></use></svg>Draw</span><button class="sheet-close" type="button" data-close-sheet aria-label="Close draw menu" title="Close"><svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></div>
+    <div class="sheet-body">
+      <button id="drawToggle" class="menu-btn" type="button" aria-pressed="false" title="Draw or write on the page with your finger, mouse, or stylus">
+        <svg class="flat-icon" aria-hidden="true"><use href="#icon-draw"></use></svg><span class="lbl" id="drawToggleLabel">Draw with finger</span>
+      </button>
+      <div class="draw-tool-row" role="group" aria-label="Drawing tool">
+        <button type="button" data-draw-tool="pen" title="Pen — smooth, solid line">Pen</button>
+        <button type="button" data-draw-tool="pencil" title="Pencil — thin, light line">Pencil</button>
+        <button type="button" data-draw-tool="marker" title="Marker — thick, see-through highlight">Marker</button>
+        <button type="button" data-draw-tool="eraser" title="Eraser — rub out drawing">Eraser</button>
+      </div>
+      <div class="swatch-row" role="group" aria-label="Drawing color">
+        <button type="button" class="swatch" data-draw-color="#2f2e2a" style="background:#2f2e2a" title="Black" aria-label="Black"></button>
+        <button type="button" class="swatch" data-draw-color="#c0392b" style="background:#c0392b" title="Red" aria-label="Red"></button>
+        <button type="button" class="swatch" data-draw-color="#2456c8" style="background:#2456c8" title="Blue" aria-label="Blue"></button>
+        <button type="button" class="swatch" data-draw-color="#0f7b6c" style="background:#0f7b6c" title="Green" aria-label="Green"></button>
+        <button type="button" class="swatch" data-draw-color="#f2b705" style="background:#f2b705" title="Yellow" aria-label="Yellow"></button>
+        <button type="button" class="swatch" data-draw-color="#7c5cbf" style="background:#7c5cbf" title="Purple" aria-label="Purple"></button>
+        <input type="color" id="drawColorPick" value="#2f2e2a" aria-label="Custom drawing color" title="Custom color" />
+      </div>
       <div class="size-head">
-        <p class="sec-label">Page size</p>
+        <p class="sec-label">Thickness</p>
+        <p id="drawSizeLabel">4</p>
+      </div>
+      <input id="drawSize" type="range" min="2" max="12" step="1" value="4" aria-label="Drawing thickness" />
+      <div class="draw-tool-row">
+        <button id="drawUndo" type="button" title="Undo last stroke">Undo stroke</button>
+        <button id="drawClear" type="button" title="Remove all drawing from this pad">Clear drawing</button>
+      </div>
+      <p class="side-hint">Draw right on the page above this menu. Close the menu to draw underneath it too — the dot on Draw means drawing is still on. Tap Done drawing to go back to typing.</p>
+    </div>
+  </section>
+
+  <!-- Pad: size, zoom, and the rarely-used file actions -->
+  <section class="sheet" id="sheet-pad" data-sheet="pad" aria-label="Pad" hidden>
+    <div class="sheet-head"><span class="sheet-title"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg>Pad</span><button class="sheet-close" type="button" data-close-sheet aria-label="Close pad menu" title="Close"><svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg></button></div>
+    <div class="sheet-body">
+      <div class="size-head">
+        <p class="sec-label">Page width</p>
         <p id="sizeLabel">78%</p>
       </div>
       <input id="sizeRange" type="range" min="50" max="100" step="2" value="78" aria-label="Page width percent" />
+      <div class="size-head">
+        <p class="sec-label">Page length</p>
+        <p id="lengthLabel">100%</p>
+      </div>
+      <input id="lengthRange" type="range" min="60" max="250" step="5" value="100" aria-label="Page length percent" />
+      <p class="side-hint">Make the page wider, longer, or both — each slider is remembered for this pad. On a narrow screen the page stays full-width, and length still applies.</p>
       <p class="sec-label">Text zoom</p>
       <div id="zoomRow">
         <button id="zoomOut" type="button" title="Zoom text out">−</button>
         <button id="zoomLabel" type="button" title="Reset text zoom">100%</button>
         <button id="zoomIn" type="button" title="Zoom text in">+</button>
       </div>
+      <div class="pad-actions">
       <button id="backup" class="menu-btn" type="button" title="Download a .txt copy of this pad">
         <span class="tile t-blue"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4.5 19.5h15"/></svg></span><span class="lbl">Backup .txt</span>
       </button>
@@ -618,33 +815,48 @@
         <span class="tile t-teal"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4m0 0 4.5 4.5M12 4 7.5 8.5M4.5 19.5h15"/></svg></span><span class="lbl">Export all pads</span>
       </button>
       <button id="restoreBtn" class="menu-btn" type="button" title="Restore pads from an export file">
-        <span class="tile t-pink"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 9a8 8 0 1 1-.6 5M4 4v5h5"/></svg></span><span class="lbl">Restore…</span>
+        <svg class="flat-icon on-light" aria-hidden="true"><use href="#icon-history"></use></svg><span class="lbl">Restore…</span>
       </button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden />
       <button id="clearBtn" class="menu-btn" type="button" title="Clear this page">
-        <span class="tile"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></span><span class="lbl">Clear page</span>
+        <svg class="flat-icon" aria-hidden="true"><use href="#icon-close"></use></svg><span class="lbl">Clear page</span>
       </button>
       <button id="deletePad" class="menu-btn" type="button" hidden title="Delete this pad">
         <span class="tile t-red"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h15M9.5 6V4h5v2m-8 0 1 14h9l1-14"/></svg></span><span class="lbl">Delete pad</span>
       </button>
+      </div>
     </div>
   </section>
 
-  <div id="sideFoot">
-    <span id="status" role="status">Ready</span>
-    <span id="count">0 words</span>
-    <span id="surfaceLabel"></span>
-    <span id="padLabel"></span>
-  </div>
-</aside>
 
 <main id="stage">
   <div id="page" data-surface="spiral">
     <div id="editor" contenteditable="true" data-placeholder="Start writing…" aria-label="Notes"></div>
+    <canvas id="drawCanvas" aria-label="Drawing layer"></canvas>
     <div id="stickies"></div>
   </div>
 </main>
 
+<!-- Bottom dock: select a section and its menu pops up above the
+     dock. The top-right corner stays clear for Notion's popup. -->
+<nav id="dock" aria-label="Notepad menu">
+  <button class="dock-btn" type="button" data-sheet-btn="menu" aria-expanded="false" aria-controls="sheet-menu" title="Menu — pad title and pads">
+    <svg class="flat-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span>Menu</span>
+  </button>
+  <button class="dock-btn" type="button" data-sheet-btn="style" aria-expanded="false" aria-controls="sheet-style" title="Style — formatting">
+    <svg class="flat-icon" aria-hidden="true"><use href="#icon-style"></use></svg><span>Style</span>
+  </button>
+  <button class="dock-btn" type="button" data-sheet-btn="write" aria-expanded="false" aria-controls="sheet-write" title="Write — surfaces, sticky notes, photos">
+    <svg class="flat-icon" aria-hidden="true"><use href="#icon-write"></use></svg><span>Write</span>
+  </button>
+  <button class="dock-btn" id="dockDraw" type="button" data-sheet-btn="draw" aria-expanded="false" aria-controls="sheet-draw" title="Draw — write on the page with your finger">
+    <svg class="flat-icon" aria-hidden="true"><use href="#icon-draw"></use></svg><span>Draw</span>
+  </button>
+  <button class="dock-btn" type="button" data-sheet-btn="pad" aria-expanded="false" aria-controls="sheet-pad" title="Pad — page width and length, zoom, backup and export">
+    <svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span>
+  </button>
+</nav>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 "use strict";
@@ -687,16 +899,29 @@ if (SURFACES.indexOf(startSurface) === -1) startSurface = "";
 var currentId = "";
 var zoom = 1;
 var pageSize = 78;
+var pageLength = 100;
 var saveTimer = null;
 var savedRange = null;
+/* drawing state: strokes are saved with the pad; x is a fraction of
+   the page width (so ink stays in place when the page resizes),
+   y is pixels from the top of the page */
+var strokes = [];
+var drawMode = false;
+var drawTool = "pen";
+var drawColor = "#2f2e2a";
+var drawSize = 4;
+var currentStroke = null;
+var activePointerId = null;
 
 var els = {};
-["menuToggle","menuBackdrop","menuClose","sidebar",
+["dockDraw","toast",
  "padPicker","newPad","title","addSticky","tools","status",
  "zoomOut","zoomIn","zoomLabel","backup","exportAll","restoreBtn","restoreFile",
- "deletePad","editor","page","stickies","sizeRange","sizeLabel",
+ "deletePad","editor","page","stickies","sizeRange","sizeLabel","lengthRange","lengthLabel",
  "count","surfaceLabel","padLabel","fontSel","sizeSel","colorPick","bgPick","headerPick","headerBoxBtn","headerBoxRemove","iconBtn",
- "iconFile","clearBtn"].forEach(function(id){ els[id] = document.getElementById(id); });
+ "iconFile","clearBtn","drawCanvas",
+ "drawToggle","drawToggleLabel","drawColorPick","drawSize","drawSizeLabel",
+ "drawUndo","drawClear"].forEach(function(id){ els[id] = document.getElementById(id); });
 
 function slugify(s){
   return String(s).toLowerCase().trim()
@@ -731,7 +956,7 @@ function loadPad(id){
 function blankPad(id){
   return {
     title: prettyName(id), html: "", surface: startSurface || "spiral",
-    stickies: [], zoom: 1, pageSize: 78, updatedAt: Date.now()
+    stickies: [], drawing: [], zoom: 1, pageSize: 78, pageLength: 100, updatedAt: Date.now()
   };
 }
 function ensurePad(id){
@@ -739,9 +964,20 @@ function ensurePad(id){
   if (ids.indexOf(id) === -1) { ids.push(id); saveIndex(ids); }
   if (!loadPad(id)) store(PREFIX + "pad:" + id, JSON.stringify(blankPad(id)));
 }
+var toastTimer = null;
 function setStatus(text, kind){
   els.status.textContent = text;
   els.status.className = kind || "";
+  /* the status line lives in the Menu sheet, so anything worth
+     noticing right away also pops up briefly above the dock;
+     routine "Saved" messages stay quiet */
+  if (!els.toast) return;
+  if (kind === "err" || (kind === "ok" && !/^Saved/.test(text))) {
+    els.toast.textContent = text;
+    els.toast.className = "show" + (kind === "err" ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ els.toast.className = ""; }, 2600);
+  }
 }
 function escapeHtml(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
@@ -793,8 +1029,8 @@ function applySurface(surface){
   }
   els.surfaceLabel.textContent = SURFACE_NAMES[surface];
 }
-/* Overall page size: width as a % of the window/embed, saved per pad.
-   Independent of text zoom, so ruled lines stay aligned. */
+/* Page width: % of the window/embed, saved per pad. Independent
+   of text zoom and page length, so ruled lines stay aligned. */
 function applyPageSize(p){
   pageSize = Math.min(100, Math.max(50, Math.round(Number(p) || 78)));
   els.page.style.setProperty("--page-w", pageSize + "%");
@@ -802,6 +1038,17 @@ function applyPageSize(p){
   els.sizeLabel.textContent = pageSize + "%";
   var nodes = els.stickies.children;
   for (var j = 0; j < nodes.length; j++) clampSticky(nodes[j]);
+}
+/* Page length: % of the window/embed height (100% = fills it, as
+   before; up to 250% for a longer page, down to 60% for a shorter
+   one), saved per pad alongside the width. The editor stretches
+   to fill the page, so the whole length is writing/drawing room;
+   the drawing canvas follows via its ResizeObserver. */
+function applyPageLength(p){
+  pageLength = Math.min(250, Math.max(60, Math.round((Number(p) || 100) / 5) * 5));
+  els.page.style.setProperty("--page-len", pageLength / 100);
+  els.lengthRange.value = pageLength;
+  els.lengthLabel.textContent = pageLength + "%";
 }
 function applyZoom(z){
   zoom = Math.min(1.5, Math.max(0.6, Math.round(z * 10) / 10));
@@ -953,7 +1200,7 @@ els.addSticky.addEventListener("click", function(){
     color: palette[n % palette.length], text: ""
   });
   bringToFront(el);
-  closeMenuIfMobile();
+  closeSheet();
   el.querySelector(".sticky-text").focus();
   queueSave();
 });
@@ -975,7 +1222,12 @@ function openPad(id){
   applySurface(pad.surface);
   applyZoom(typeof pad.zoom === "number" ? pad.zoom : 1);
   applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 78);
+  applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 100);
   renderStickies(pad.stickies);
+  strokes = validStrokes(pad.drawing);
+  currentStroke = null;
+  if (drawMode) setDrawMode(false);
+  requestDrawResize();
   document.title = pad.title || "Notepad";
   els.padLabel.textContent = "pad: " + id;
   store(LAST_KEY, id);
@@ -992,8 +1244,10 @@ function saveNow(){
     html: sanitize(els.editor.innerHTML),
     surface: els.page.getAttribute("data-surface"),
     stickies: stickyData(),
+    drawing: strokes,
     zoom: zoom,
     pageSize: pageSize,
+    pageLength: pageLength,
     updatedAt: Date.now()
   }));
   if (!storageIsReal) {
@@ -1053,12 +1307,16 @@ for (var sb = 0; sb < surfaceBtns.length; sb++) {
     btn.addEventListener("click", function(){
       applySurface(btn.getAttribute("data-surface-btn"));
       queueSave();
-      closeMenuIfMobile();
+      closeSheet();
     });
   })(surfaceBtns[sb]);
 }
 els.sizeRange.addEventListener("input", function(){
   applyPageSize(Number(els.sizeRange.value));
+  queueSave();
+});
+els.lengthRange.addEventListener("input", function(){
+  applyPageLength(Number(els.lengthRange.value));
   queueSave();
 });
 els.padPicker.addEventListener("change", function(){
@@ -1088,6 +1346,9 @@ els.clearBtn.addEventListener("click", function(){
   arm(els.clearBtn, "Clear page", function(){
     els.editor.innerHTML = "";
     renderStickies([]);
+    strokes = [];
+    currentStroke = null;
+    redrawDrawing();
     updateCount();
     queueSave();
   });
@@ -1098,58 +1359,94 @@ els.zoomIn.addEventListener("click", function(){ applyZoom(zoom + 0.1); queueSav
 els.zoomOut.addEventListener("click", function(){ applyZoom(zoom - 0.1); queueSave(); });
 els.zoomLabel.addEventListener("click", function(){ applyZoom(1); queueSave(); });
 
-/* Mobile menu drawer: on narrow screens the menu starts closed and the
-   hamburger (three lines) button at the top-left toggles it. The same
-   button, the drawer's close button, tapping the dimmed backdrop, or
-   Escape closes it. On wide screens the sidebar is always visible and
-   these controls are hidden. */
-var narrowQuery = window.matchMedia("(max-width: 720px)");
-function setMenu(open){
-  document.body.classList.toggle("menu-open", !!open);
-  els.menuToggle.setAttribute("aria-expanded", String(!!open));
-  els.menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+/* Bottom dock + popup menus: select a section in the dock
+   (Menu / Style / Write / Draw / Pad) and that section's menu
+   pops up above the dock, like the drawing menu. Only one menu
+   is open at a time. Tap the section again, its close button,
+   the page itself, or press Escape to close it, so the page
+   keeps the full width and height for typing. Selecting Draw
+   also turns drawing on; selecting any other section turns it
+   off. Closing the Draw menu while drawing keeps drawing on
+   (a dot shows on the dock's Draw button) so the whole page,
+   including under the menu, can be drawn on. */
+var currentSheet = null;
+function measureSheet(){
+  if (!currentSheet) return;
+  var el = document.getElementById("sheet-" + currentSheet);
+  if (el && !el.hidden) {
+    document.documentElement.style.setProperty("--sheet-h", el.offsetHeight + "px");
+  }
 }
-function menuIsOpen(){ return document.body.classList.contains("menu-open"); }
-function closeMenuIfMobile(){ if (narrowQuery.matches) setMenu(false); }
-els.menuToggle.addEventListener("click", function(){ setMenu(!menuIsOpen()); });
-els.menuClose.addEventListener("click", function(){ setMenu(false); });
-els.menuBackdrop.addEventListener("click", function(){ setMenu(false); });
-document.addEventListener("keydown", function(e){
-  if (e.key === "Escape" && menuIsOpen()) setMenu(false);
-});
-/* growing past the breakpoint restores the permanent sidebar */
-function onNarrowChange(){ if (!narrowQuery.matches) setMenu(false); }
-if (narrowQuery.addEventListener) narrowQuery.addEventListener("change", onNarrowChange);
-else if (narrowQuery.addListener) narrowQuery.addListener(onNarrowChange);
-
-/* Collapsible sidebar groups (Style / Write / Pad). Open/closed state is
-   remembered between visits, globally rather than per pad. Defaults:
-   Style and Write open (everyday tools first), Pad closed. */
-var GROUPS_KEY = PREFIX + "groups";
-var groupState = { style: true, write: true, pad: false };
-try {
-  var savedGroups = JSON.parse(read(GROUPS_KEY) || "null");
-  if (savedGroups && typeof savedGroups === "object") {
-    ["style", "write", "pad"].forEach(function(name){
-      if (typeof savedGroups[name] === "boolean") groupState[name] = savedGroups[name];
-    });
-  }
-} catch (e) {}
-document.querySelectorAll(".group").forEach(function(group){
-  var name = group.getAttribute("data-group");
-  var head = group.querySelector(".group-head");
-  var body = group.querySelector(".group-body");
-  function render(){
-    body.hidden = !groupState[name];
-    head.setAttribute("aria-expanded", String(!!groupState[name]));
-  }
-  head.addEventListener("click", function(){
-    groupState[name] = !groupState[name];
-    render();
-    store(GROUPS_KEY, JSON.stringify(groupState));
+function openSheet(name){
+  currentSheet = name;
+  document.querySelectorAll("[data-sheet]").forEach(function(el){
+    el.hidden = el.getAttribute("data-sheet") !== name;
   });
-  render();
+  document.querySelectorAll("[data-sheet-btn]").forEach(function(btn){
+    var on = btn.getAttribute("data-sheet-btn") === name;
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-expanded", String(on));
+  });
+  document.body.classList.toggle("sheet-open", !!name);
+  if (name) requestAnimationFrame(measureSheet);
+  refreshDrawUI();
+  /* the visible page area just changed: keep ink in place */
+  requestDrawResize();
+}
+function closeSheet(){ if (currentSheet) openSheet(null); }
+function toggleSheet(name){
+  if (currentSheet === name) { closeSheet(); return; }
+  if (name === "draw") {
+    openSheet("draw");
+    if (!drawMode) setDrawMode(true);
+  } else {
+    if (drawMode) setDrawMode(false);
+    openSheet(name);
+  }
+}
+document.querySelectorAll("[data-sheet-btn]").forEach(function(btn){
+  /* keep the text selection while reaching for the dock */
+  btn.addEventListener("mousedown", function(e){ e.preventDefault(); });
+  btn.addEventListener("click", function(){
+    toggleSheet(btn.getAttribute("data-sheet-btn"));
+  });
 });
+document.querySelectorAll("[data-close-sheet]").forEach(function(btn){
+  btn.addEventListener("mousedown", function(e){ e.preventDefault(); });
+  btn.addEventListener("click", closeSheet);
+});
+/* tapping the page to type or select dismisses the popup
+   (the Draw menu stays up while you draw; close it with its
+   close button or the dock when you want the space under it) */
+els.page.addEventListener("pointerdown", function(){
+  if (currentSheet && currentSheet !== "draw") closeSheet();
+});
+document.addEventListener("keydown", function(e){
+  if (e.key !== "Escape") return;
+  if (currentSheet) closeSheet();
+  else if (drawMode) setDrawMode(false);
+});
+if (window.ResizeObserver) {
+  var sheetObserver = new ResizeObserver(measureSheet);
+  document.querySelectorAll("[data-sheet]").forEach(function(el){
+    sheetObserver.observe(el);
+  });
+}
+window.addEventListener("resize", measureSheet);
+/* lift the dock and popup above an on-screen keyboard when the
+   browser reports one covering the page instead of resizing it */
+function liftForKeyboard(){
+  var vv = window.visualViewport;
+  var kb = 0;
+  if (vv) kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+  if (kb > window.innerHeight * 0.7) kb = 0;
+  document.documentElement.style.setProperty("--kb", Math.round(kb) + "px");
+}
+if (window.visualViewport) {
+  window.visualViewport.addEventListener("resize", liftForKeyboard);
+  window.visualViewport.addEventListener("scroll", liftForKeyboard);
+}
+liftForKeyboard();
 
 /* formatting (selection is kept while using the controls) */
 document.addEventListener("selectionchange", function(){
@@ -1389,6 +1686,275 @@ els.headerPick.addEventListener("input", function(){
   if (box) { paintHeaderBox(box, els.headerPick.value); queueSave(); }
 });
 
+/* ---------- drawing: pen, pencil, marker, eraser ----------
+   Ink lives on a canvas over the page. In draw mode the canvas
+   captures finger/mouse/stylus touches (touch-action:none, so the
+   page doesn't scroll mid-stroke) and the editor stops being
+   editable so the keyboard stays away; tap Done to type again.
+   Strokes autosave with the pad and travel with Export/Restore.
+   Completed strokes are cached on an offscreen canvas so live
+   drawing stays smooth on phones. */
+var DRAW_TOOLS = ["pen", "pencil", "marker", "eraser"];
+var drawBase = null;
+var drawW = 0, drawH = 0, drawDpr = 1, drawResizeQueued = false;
+function validStrokes(list){
+  if (!Array.isArray(list)) return [];
+  var out = [];
+  list.slice(0, 2000).forEach(function(s){
+    if (!s || typeof s !== "object" || !Array.isArray(s.points)) return;
+    var pts = [];
+    s.points.slice(0, 5000).forEach(function(p){
+      if (Array.isArray(p) && isFinite(p[0]) && isFinite(p[1])) {
+        pts.push([Math.min(1, Math.max(0, Number(p[0]))),
+                  Math.min(100000, Math.max(0, Number(p[1])))]);
+      }
+    });
+    if (!pts.length) return;
+    out.push({
+      tool: DRAW_TOOLS.indexOf(s.tool) !== -1 ? s.tool : "pen",
+      color: /^#[0-9a-f]{6}$/i.test(s.color || "") ? s.color : "#2f2e2a",
+      w: Math.min(60, Math.max(1, Number(s.w) || 3)),
+      points: pts
+    });
+  });
+  return out;
+}
+function strokeWidth(tool, size){
+  if (tool === "pencil") return Math.max(1.2, size * 0.5);
+  if (tool === "marker") return size * 3.5;
+  if (tool === "eraser") return Math.max(18, size * 5);
+  return Math.max(1.5, size * 0.75); /* pen */
+}
+function paintStroke(ctx, stroke){
+  var pts = stroke.points;
+  if (!pts.length || !drawW) return;
+  ctx.save();
+  ctx.globalCompositeOperation = stroke.tool === "eraser" ? "destination-out" : "source-over";
+  ctx.globalAlpha = stroke.tool === "marker" ? 0.4
+    : stroke.tool === "pencil" ? 0.65 : 1;
+  ctx.strokeStyle = stroke.color;
+  ctx.fillStyle = stroke.color;
+  ctx.lineWidth = stroke.w;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  function path(offsetSeed){
+    ctx.beginPath();
+    var x0 = pts[0][0] * drawW, y0 = pts[0][1];
+    if (pts.length === 1) {
+      ctx.arc(x0, y0, stroke.w / 2, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+    ctx.moveTo(x0, y0);
+    for (var i = 1; i < pts.length - 1; i++) {
+      var x = pts[i][0] * drawW, y = pts[i][1];
+      var nx = pts[i + 1][0] * drawW, ny = pts[i + 1][1];
+      if (offsetSeed) {
+        x += Math.sin(i * 12.9898 + offsetSeed) * 0.7;
+        y += Math.cos(i * 78.233 + offsetSeed) * 0.7;
+      }
+      ctx.quadraticCurveTo(x, y, (x + nx) / 2, (y + ny) / 2);
+    }
+    var last = pts[pts.length - 1];
+    ctx.lineTo(last[0] * drawW, last[1]);
+    ctx.stroke();
+  }
+  path(0);
+  if (stroke.tool === "pencil" && pts.length > 1) {
+    /* faint grainy second pass so pencil reads lighter than pen */
+    ctx.globalAlpha = 0.25;
+    ctx.lineWidth = Math.max(1, stroke.w * 0.6);
+    path(3.7);
+  }
+  ctx.restore();
+}
+function renderDrawBase(){
+  if (!drawBase || !drawW) return;
+  var ctx = drawBase.getContext("2d");
+  ctx.setTransform(drawDpr, 0, 0, drawDpr, 0, 0);
+  ctx.clearRect(0, 0, drawW, drawH);
+  strokes.forEach(function(s){ paintStroke(ctx, s); });
+}
+function redrawDrawing(){
+  var canvas = els.drawCanvas;
+  if (!canvas || !drawW) { requestDrawResize(); return; }
+  var ctx = canvas.getContext("2d");
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (drawBase) ctx.drawImage(drawBase, 0, 0);
+  if (currentStroke) {
+    ctx.setTransform(drawDpr, 0, 0, drawDpr, 0, 0);
+    paintStroke(ctx, currentStroke);
+  }
+}
+function resizeDrawing(){
+  drawResizeQueued = false;
+  var canvas = els.drawCanvas;
+  if (!canvas) return;
+  var w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  drawW = w; drawH = h;
+  drawDpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(w * drawDpr);
+  canvas.height = Math.round(h * drawDpr);
+  if (!drawBase) drawBase = document.createElement("canvas");
+  drawBase.width = canvas.width;
+  drawBase.height = canvas.height;
+  renderDrawBase();
+  redrawDrawing();
+}
+function requestDrawResize(){
+  if (drawResizeQueued) return;
+  drawResizeQueued = true;
+  requestAnimationFrame(resizeDrawing);
+}
+if (window.ResizeObserver) {
+  new ResizeObserver(requestDrawResize).observe(els.page);
+}
+window.addEventListener("resize", requestDrawResize);
+
+function refreshDrawUI(){
+  document.querySelectorAll("[data-draw-tool]").forEach(function(btn){
+    var on = btn.getAttribute("data-draw-tool") === drawTool;
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  document.querySelectorAll("[data-draw-color]").forEach(function(btn){
+    var on = btn.getAttribute("data-draw-color").toLowerCase() === drawColor.toLowerCase();
+    btn.classList.toggle("on", on);
+    btn.setAttribute("aria-pressed", String(on));
+  });
+  els.drawToggle.classList.toggle("on", drawMode);
+  els.drawToggle.setAttribute("aria-pressed", String(drawMode));
+  els.drawToggleLabel.textContent = drawMode ? "Done drawing" : "Draw with finger";
+  els.dockDraw.classList.toggle("drawing-on", drawMode && currentSheet !== "draw");
+  els.dockDraw.setAttribute("aria-pressed", String(drawMode));
+}
+function setDrawMode(on){
+  drawMode = !!on;
+  document.body.classList.toggle("drawing", drawMode);
+  els.editor.contentEditable = drawMode ? "false" : "true";
+  if (drawMode) {
+    var active = document.activeElement;
+    if (active && active !== document.body && active.blur) active.blur();
+    setStatus("Drawing — tap Done to type", "");
+  } else {
+    currentStroke = null;
+    activePointerId = null;
+    redrawDrawing();
+    setStatus(storageIsReal ? "Saved" : "Saving blocked in this browser",
+      storageIsReal ? "ok" : "err");
+  }
+  refreshDrawUI();
+  requestDrawResize();
+}
+function setDrawTool(tool){
+  if (DRAW_TOOLS.indexOf(tool) === -1) return;
+  drawTool = tool;
+  refreshDrawUI();
+}
+function setDrawColor(color){
+  if (!/^#[0-9a-f]{6}$/i.test(color || "")) return;
+  drawColor = color;
+  els.drawColorPick.value = color;
+  if (drawTool === "eraser") drawTool = "pen";
+  refreshDrawUI();
+}
+els.drawToggle.addEventListener("click", function(){
+  if (drawMode) { setDrawMode(false); closeSheet(); }
+  else setDrawMode(true);
+});
+document.querySelectorAll("[data-draw-tool]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    setDrawTool(btn.getAttribute("data-draw-tool"));
+    /* picking a tool starts drawing right away if it was off */
+    if (!drawMode) setDrawMode(true);
+  });
+});
+document.querySelectorAll("[data-draw-color]").forEach(function(btn){
+  btn.addEventListener("click", function(){
+    setDrawColor(btn.getAttribute("data-draw-color"));
+  });
+});
+els.drawColorPick.addEventListener("input", function(){ setDrawColor(els.drawColorPick.value); });
+els.drawSize.addEventListener("input", function(){
+  drawSize = Number(els.drawSize.value) || 4;
+  els.drawSizeLabel.textContent = drawSize;
+});
+function undoStroke(){
+  if (currentStroke || !strokes.length) return;
+  strokes.pop();
+  renderDrawBase();
+  redrawDrawing();
+  queueSave();
+}
+els.drawUndo.addEventListener("click", undoStroke);
+els.drawClear.addEventListener("click", function(){
+  arm(els.drawClear, "Clear drawing", function(){
+    strokes = [];
+    currentStroke = null;
+    renderDrawBase();
+    redrawDrawing();
+    queueSave();
+  });
+});
+document.addEventListener("keydown", function(e){
+  if (drawMode && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    undoStroke();
+  }
+});
+
+/* finger / mouse / stylus input; a second touch is ignored so a
+   resting palm or spare finger doesn't add stray marks */
+function drawPoint(e, rect){
+  return [
+    Math.round(Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width)) * 10000) / 10000,
+    Math.round(Math.max(0, e.clientY - rect.top) * 10) / 10
+  ];
+}
+els.drawCanvas.addEventListener("pointerdown", function(e){
+  if (!drawMode || activePointerId !== null) return;
+  e.preventDefault();
+  activePointerId = e.pointerId;
+  try { els.drawCanvas.setPointerCapture(e.pointerId); } catch (err) {}
+  var rect = els.drawCanvas.getBoundingClientRect();
+  currentStroke = {
+    tool: drawTool, color: drawColor,
+    w: strokeWidth(drawTool, drawSize),
+    points: [drawPoint(e, rect)]
+  };
+  redrawDrawing();
+});
+els.drawCanvas.addEventListener("pointermove", function(e){
+  if (!drawMode || !currentStroke || e.pointerId !== activePointerId) return;
+  e.preventDefault();
+  var rect = els.drawCanvas.getBoundingClientRect();
+  var events = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+  if (!events.length) events = [e];
+  events.forEach(function(ev){
+    var p = drawPoint(ev, rect);
+    var last = currentStroke.points[currentStroke.points.length - 1];
+    var dx = (p[0] - last[0]) * rect.width, dy = p[1] - last[1];
+    if (dx * dx + dy * dy >= 1.44) currentStroke.points.push(p);
+  });
+  redrawDrawing();
+});
+function finishStroke(e){
+  if (!currentStroke || e.pointerId !== activePointerId) return;
+  e.preventDefault();
+  if (currentStroke.points.length) strokes.push(currentStroke);
+  currentStroke = null;
+  activePointerId = null;
+  renderDrawBase();
+  redrawDrawing();
+  queueSave();
+}
+els.drawCanvas.addEventListener("pointerup", finishStroke);
+els.drawCanvas.addEventListener("pointercancel", finishStroke);
+refreshDrawUI();
+requestDrawResize();
+
 /* Photos + custom icons: upload a file, paste, or drop an image.
    Photos are downscaled/compressed before saving so browser storage
    doesn't fill up; images with transparency stay small inline icons. */
@@ -1470,7 +2036,7 @@ function imageFromClipboard(e){
   return null;
 }
 els.iconBtn.addEventListener("click", function(){
-  closeMenuIfMobile();
+  closeSheet();
   els.iconFile.click();
 });
 els.iconFile.addEventListener("change", function(){
@@ -1541,7 +2107,7 @@ els.backup.addEventListener("click", function(){
 });
 
 
-/* Export every pad (formatting, stickies, surface, zoom, page size) in one
+/* Export every pad (formatting, stickies, surface, zoom, page width + length) in one
    file, and Restore brings them back — e.g. after moving the file on GitHub. */
 function downloadBlob(blob, name){
   var a = document.createElement("a");
@@ -1587,6 +2153,7 @@ els.restoreFile.addEventListener("change", function(){
         if (!id || !pad || typeof pad !== "object") return;
         if (typeof pad.html === "string") pad.html = sanitize(pad.html);
         if (!Array.isArray(pad.stickies)) pad.stickies = [];
+        pad.drawing = validStrokes(pad.drawing);
         if (store(PREFIX + "pad:" + id, JSON.stringify(pad))) {
           if (ids.indexOf(id) === -1) ids.push(id);
           count++;
