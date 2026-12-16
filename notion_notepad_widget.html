@@ -22,21 +22,28 @@
 
   Same pad name = same notes in this browser on this device.
   Notes autosave to local storage; they do not sync between devices.
-  All controls live in a teal sidebar on the left. The Menu
-  button at the top-left opens and closes it — on a wide screen
-  the sidebar pushes the page over, on a phone it slides over
-  the page and tapping outside it closes it — so nothing floats
-  over the page while writing and the top-right corner stays
-  clear for Notion's embed popup. Inside are five sections —
-  Menu (pad title, pad picker, status), Style (formatting),
-  Write (surfaces, stickies, photos), Draw (finger drawing),
-  and Pad (page width + length sliders, zoom, export/restore) —
-  and one section is expanded at a time. The page is a slim
-  centered column: the width slider (50-100%) maps onto
-  470-640px, so even a pad saved at the old wide 100% reopens
-  thin (640px at most; the default 78% is about 565px). Page
-  length and text zoom are separate, and all are remembered
-  per pad.
+  This is a Notion embed widget: it fills 100% of whatever box
+  Notion gives the embed, edge to edge, with no outer margin,
+  no fixed-width column, and no page-level scrollbar — drag the
+  block in Notion thinner or taller and the notepad IS that
+  size, reflowing and scaling its type, padding, and ruled
+  lines to the box (a small ~320px column, the default ~708px
+  embed, full width, or a phone). All controls live in a teal
+  sidebar on the left. The Menu button at the top-left opens
+  and closes it as an overlay drawer at every size — opening
+  it never pushes or resizes the page; tap outside it, its
+  close corner, or Escape to dismiss it — and the top-right
+  corner stays completely clear for Notion's embed popup.
+  Inside are five sections — Menu (pad title, pad picker,
+  status), Style (formatting), Write (surfaces, stickies,
+  photos), Draw (finger drawing), and Pad (page width +
+  length sliders, zoom, export/restore) — and one section is
+  expanded at a time. The width/length sliders default to
+  100% (full fill, including pads saved narrower before this
+  sizing — they are migrated to full fill once); they only
+  shrink the page inside the embed box if you choose, with no
+  fixed pixel cap. Text zoom is separate, and all are
+  remembered per pad.
   The sidebar/section icons are bold flat-style artwork drawn as
   inline SVG in this file, so the single HTML file stays
   self-contained when it is copied to GitHub. Use Backup for a .txt copy, or Export all pads / Restore
@@ -56,18 +63,19 @@
     --side-chip:rgba(255,255,255,.10); --side-chip-hover:rgba(255,255,255,.18);
     /* left sidebar: --kb keeps its bottom (and the toast) above an
        on-screen keyboard when the browser reports one over the page */
-    --kb:0px; --side-w:300px;
+    --kb:0px; --side-w:min(300px,88vw);
+    --toggle:clamp(38px,8vw,46px);
   }
   @media (prefers-color-scheme:dark){
     :root{ --stage:#191919; --good:#4dab9a; --bad:#e5736b; --side:#102f3a; }
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%}
+  html,body{width:100%;height:100%;overflow:hidden}
   html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
   button{touch-action:manipulation}
   body{
     margin:0;background:var(--stage);color:var(--ink);
-    height:100dvh;overflow:hidden;
+    position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden;
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   }
   button,select,input{font:inherit}
@@ -77,11 +85,11 @@
   [hidden]{display:none !important}
 
   /* ===== Left sidebar: bold flat color, flat icon tiles =====
-     The Menu button at the top-left opens and closes the panel.
-     On a wide screen the panel pushes the page over; on a phone
-     it slides over the page with a tap-outside scrim (see the
-     narrow-screen rules below). Closed, nothing floats over the
-     page, and the top-right corner stays clear for Notion. */
+     The Menu button at the top-left opens and closes the panel
+     as an overlay drawer at EVERY size: opening it never pushes
+     or resizes the page inside the embed, and tapping the scrim
+     outside it closes it. The top-right corner stays completely
+     clear for Notion's embed popup. */
   .sec-label{font-size:12.5px;font-weight:700;color:#8fd8e8;margin:0}
   /* bold flat-style section icons (inline SVG sprite below) */
   .flat-icon{display:block;flex:0 0 auto;width:34px;height:34px}
@@ -89,8 +97,8 @@
   .menu-btn .flat-icon.on-light{background:#ffffff;border-radius:50%;padding:2px}
   #menuToggle{
     position:fixed;z-index:70;
-    top:calc(12px + env(safe-area-inset-top,0px));left:12px;
-    height:48px;min-width:48px;padding:4px 15px 4px 6px;
+    top:calc(8px + env(safe-area-inset-top,0px));left:8px;
+    height:var(--toggle);min-width:var(--toggle);padding:4px 14px 4px 5px;
     border:0;border-radius:999px;background:var(--side);color:#ffffff;
     display:flex;align-items:center;gap:7px;
     font-size:14px;font-weight:800;line-height:1;
@@ -98,11 +106,11 @@
     transition:left .26s ease,padding .26s ease;
   }
   #menuToggle:hover{filter:brightness(1.18)}
-  #menuToggle .flat-icon{width:36px;height:36px}
+  #menuToggle .flat-icon{width:calc(var(--toggle) - 10px);height:calc(var(--toggle) - 10px)}
   #menuToggle .toggle-close-icon{display:none}
   /* open: the toggle rides to the panel's top-right corner and
      becomes its close button, so it closes the panel too */
-  body.sidebar-open #menuToggle{left:calc(var(--side-w) - 60px);padding-right:6px}
+  body.sidebar-open #menuToggle{left:calc(var(--side-w) - var(--toggle) - 8px);padding-right:5px}
   body.sidebar-open #menuToggle .toggle-label{display:none}
   body.sidebar-open #menuToggle .toggle-open-icon{display:none}
   body.sidebar-open #menuToggle .toggle-close-icon{display:block}
@@ -115,13 +123,18 @@
   #menuToggle:focus-visible,.section-head:focus-visible{
     outline:3px solid #f2b705;outline-offset:2px;
   }
-  #scrim{display:none}
+  #scrim{
+    display:block;position:fixed;inset:0;z-index:55;
+    background:rgba(10,25,30,.42);opacity:0;pointer-events:none;
+    transition:opacity .26s ease;
+  }
+  body.sidebar-open #scrim{opacity:1;pointer-events:auto}
   #sidebar{
     position:fixed;z-index:60;left:0;top:0;bottom:var(--kb);
     width:var(--side-w);overflow-y:auto;overflow-x:hidden;
     overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
     background:var(--side);color:var(--side-ink);
-    padding:72px 14px 22px;
+    padding:calc(var(--toggle) + 26px) 14px 22px;
     transform:translateX(-102%);transition:transform .26s ease;
     box-shadow:8px 0 28px rgba(10,25,30,.28);
   }
@@ -151,7 +164,7 @@
   }
   .section-body{display:flex;flex-direction:column;gap:9px;padding:10px 2px 12px}
   @media (prefers-reduced-motion:reduce){
-    #sidebar,#menuToggle,#stage,.section-head .chev{transition:none}
+    #sidebar,#menuToggle,#scrim,.section-head .chev{transition:none}
   }
   #title{
     width:100%;border:0;background:#ffffff;color:#1d2b30;border-radius:10px;
@@ -271,44 +284,39 @@
   #status.ok{color:#7fe3b1}
   #status.err{color:#ffb59d}
 
-  /* ===== Stage: a slim centered page, nothing in the top-right.
-     Top padding clears the Menu button at the top-left, so it
-     never floats over the page. On a wide screen an open sidebar
-     pushes the stage over; on a phone it overlays instead. ===== */
+  /* ===== Stage + page: a true Notion widget. The stage is the
+     embed box itself (100% x 100dvh, zero padding/margin, no
+     page-level scrollbar) and the surface fills it edge to
+     edge by default, so dragging the Notion block thinner or
+     taller resizes the notepad to exactly that size. Type,
+     padding, and ruled lines scale fluidly with the box width
+     (vw here is the embed's width, since the page runs in
+     Notion's iframe). The width/length sliders can shrink the
+     page inside the box, but impose no fixed pixel cap. ===== */
   #stage{
-    height:100dvh;overflow-y:auto;overflow-x:hidden;
-    padding:76px 22px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    transition:margin-left .26s ease;
-  }
-  @media (min-width:861px){
-    body.sidebar-open #stage{margin-left:var(--side-w)}
+    position:fixed;inset:0;width:100%;height:100dvh;
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    padding:0;display:flex;justify-content:center;align-items:flex-start;
+    scrollbar-width:thin;
   }
   #page{
-    --z:1; --rule:calc(32px * var(--z)); --page-w:565px; --page-num:78; --page-len:1;
-    position:relative;margin:0 auto;
-    /* Much thinner than before: --page-w is the width slider
-       reinterpreted onto a slim column (50% = 470px, the default
-       78% = 565px, 100% = 640px — see applyPageSize), so a pad
-       saved at the old wide width still reopens thin. The
-       percent term keeps comfortable margins (and a working
-       slider) on narrow screens, where the pixel width alone
-       would overflow: 50% = 82% of the stage, 78% = 92%,
-       100% = the full stage width inside its padding. */
-    width:min(var(--page-w),calc(64% + var(--page-num) * 0.36%));
-    max-width:640px;border-radius:4px;
-    /* length slider: 100% fills the window/embed height below the
-       Menu button, more makes a longer page to scroll, less a
-       shorter one */
-    min-height:calc((100dvh - 104px) * var(--page-len));
+    --z:1; --page-w-pct:100%; --page-len:1;
+    --rule:calc(clamp(23px,4.2vw,32px) * var(--z));
+    position:relative;flex:0 0 auto;margin:0;
+    width:var(--page-w-pct);max-width:none;border-radius:0;
+    min-height:calc(100% * var(--page-len));
     display:flex;flex-direction:column;
     box-shadow:0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
     color:#2f2e2a;
   }
   #editor{
     position:relative;z-index:2;outline:none;flex:1 0 auto;
-    min-height:calc(520px * min(var(--page-len),1));
-    font-size:calc(17px * var(--z));line-height:var(--rule);
-    padding:calc(var(--rule) * .18) 36px 60px;
+    min-height:0;
+    font-size:calc(clamp(14.5px,2.6vw,17px) * var(--z));line-height:var(--rule);
+    /* top padding clears the overlay Menu button; side padding
+       scales with the embed width */
+    padding:calc(var(--toggle) + 16px) clamp(16px,4.5vw,36px)
+      calc(44px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     overflow-wrap:break-word;
   }
   #editor:empty::before{
@@ -316,7 +324,7 @@
   }
   #editor img{max-height:56px;max-width:100%;vertical-align:middle;border-radius:4px}
   #editor img.photo{
-    display:block;max-height:none;width:auto;max-width:min(100%,640px);height:auto;
+    display:block;max-height:none;width:auto;max-width:100%;height:auto;
     margin:10px 0;border-radius:6px;box-shadow:0 2px 10px rgba(15,15,15,.18);
   }
   #editor div,#editor p{margin:0}
@@ -340,53 +348,67 @@
 
   /* College-ruled: spiral + legal get noticeably narrower lines,
      with slightly smaller text so baselines stay on the ruling. */
-  #page[data-surface="spiral"],#page[data-surface="legal"]{--rule:calc(25px * var(--z))}
+  #page[data-surface="spiral"],#page[data-surface="legal"]{
+    --rule:calc(clamp(21px,3.6vw,25px) * var(--z));
+  }
   #page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
-    font-size:calc(15px * var(--z));
+    font-size:calc(clamp(13.5px,2.3vw,15px) * var(--z));
   }
 
-  /* 1 — Spiral notebook: gray paper, cyan ruling + left margin, pink right margin, spiral binding */
+  /* 1 — Spiral notebook: gray paper, cyan ruling + left margin, pink right margin, spiral binding.
+     Binding and margins scale with the embed width, so a thin
+     column keeps its writing room and a wide embed gets the
+     full notebook proportions. */
   #page[data-surface="spiral"]{
+    --bind-w:clamp(30px,6.5vw,40px);
+    --margin-x:clamp(42px,10vw,70px);
+    --rmargin:clamp(20px,5vw,34px);
     background-color:#f4f4f1;
     background-image:
-      linear-gradient(to right, transparent 70px, #22b8e6 70px, #22b8e6 72px, transparent 72px),
-      linear-gradient(to left, transparent 34px, #f2a7c3 34px, #f2a7c3 36px, transparent 36px),
+      linear-gradient(to right, transparent var(--margin-x), #22b8e6 var(--margin-x), #22b8e6 calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
+      linear-gradient(to left, transparent var(--rmargin), #f2a7c3 var(--rmargin), #f2a7c3 calc(var(--rmargin) + 2px), transparent calc(var(--rmargin) + 2px)),
       repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px),
         rgba(34,184,230,.55) calc(var(--rule) - 1px), rgba(34,184,230,.55) var(--rule));
   }
   #page[data-surface="spiral"]::before{
-    content:"";position:absolute;left:0;top:0;bottom:0;width:40px;z-index:3;pointer-events:none;
+    content:"";position:absolute;left:0;top:0;bottom:0;width:var(--bind-w);z-index:3;pointer-events:none;
     background-image:
-      radial-gradient(circle at 30px 50%, #c9c9c4 0 5px, #9a9a94 6px, transparent 7px),
-      radial-gradient(ellipse 15px 8px at 13px 50%, transparent 55%, #8f8f8a 58%, #d7d7d2 72%, transparent 78%);
-    background-size:40px calc(var(--rule) * 1.5), 40px calc(var(--rule) * 1.5);
+      radial-gradient(circle at calc(var(--bind-w) - 10px) 50%, #c9c9c4 0 5px, #9a9a94 6px, transparent 7px),
+      radial-gradient(ellipse 15px 8px at calc(var(--bind-w) / 2 - 7px) 50%, transparent 55%, #8f8f8a 58%, #d7d7d2 72%, transparent 78%);
+    background-size:var(--bind-w) calc(var(--rule) * 1.5), var(--bind-w) calc(var(--rule) * 1.5);
     background-repeat:repeat-y;
   }
-  #page[data-surface="spiral"] #editor{padding-left:92px;padding-right:52px}
+  /* two blank ruled lines at the top clear the Menu button while
+     keeping baselines on the ruling (.18 rule offset preserved) */
+  #page[data-surface="spiral"] #editor{
+    padding-top:calc(var(--rule) * 2.18);
+    padding-left:calc(var(--margin-x) + clamp(16px,3vw,22px));
+    padding-right:calc(var(--rmargin) + clamp(10px,2.5vw,18px));
+  }
 
   /* 2 — Yellow legal pad: flat (no folded corner), tan top binding with two holes */
   #page[data-surface="legal"]{
+    --legal-top:clamp(40px,7vw,48px);
     background-color:#f8e58c;
     background-image:
       repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px),
         rgba(176,132,20,.45) calc(var(--rule) - 1px), rgba(176,132,20,.45) var(--rule));
-    background-position:0 48px;
+    background-position:0 var(--legal-top);
   }
   #page[data-surface="legal"]::before{
-    content:"";position:absolute;left:0;right:0;top:0;height:46px;z-index:3;pointer-events:none;
-    border-radius:4px 4px 0 0;border-bottom:2px solid rgba(122,84,32,.55);
+    content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--legal-top) - 2px);z-index:3;pointer-events:none;
+    border-bottom:2px solid rgba(122,84,32,.55);
     background:
       radial-gradient(circle at 18% 50%, #e9e9e7 0 7px, #a97c46 8px, transparent 9px),
       radial-gradient(circle at 82% 50%, #e9e9e7 0 7px, #a97c46 8px, transparent 9px),
       linear-gradient(to bottom,#d8b078,#c49a5c);
   }
-  #page[data-surface="legal"] #editor{padding-top:calc(48px + var(--rule) * .18)}
+  #page[data-surface="legal"] #editor{padding-top:calc(var(--legal-top) + var(--rule) * .18)}
 
   /* 3 — Cork board (flat style, per reference): warm wooden frame,
      peachy-tan speckled cork, hanging string above the top edge */
   #page[data-surface="cork"]{
-    margin-top:66px;
-    border:20px solid #a9714b;border-radius:4px;
+    border:clamp(10px,2.8vw,20px) solid #a9714b;border-radius:0;
     background-color:#f2c184;
     background-image:
       radial-gradient(rgba(214,140,70,.4) 1.6px, transparent 2.4px),
@@ -397,9 +419,10 @@
     box-shadow:inset 0 0 0 3px rgba(122,78,42,.55),
       0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
   }
-  /* hanging string forming a triangle above the frame, nail at the apex */
+  /* hanging string + nail, drawn inside the top of the frame so
+     the board still fills the embed edge to edge */
   #page[data-surface="cork"]::before{
-    content:"";position:absolute;left:26%;right:26%;top:-84px;height:64px;z-index:3;pointer-events:none;
+    content:"";position:absolute;left:30%;right:30%;top:2px;height:clamp(24px,5vw,38px);z-index:3;pointer-events:none;
     background-image:
       radial-gradient(circle at 50% 3px,#7d8f9c 0 3.5px,#5d6f7c 4.5px,transparent 5.5px),
       linear-gradient(to bottom right,transparent calc(50% - 1.5px),#93a7b5 calc(50% - 1.5px),#93a7b5 calc(50% + 1.5px),transparent calc(50% + 1.5px)),
@@ -408,7 +431,7 @@
     background-position:0 0,left bottom,right bottom;
     background-repeat:no-repeat;
   }
-  #page[data-surface="cork"] #editor{color:#4a2f16;font-weight:550}
+  #page[data-surface="cork"] #editor{color:#4a2f16;font-weight:550;padding-top:calc(var(--toggle) + 6px)}
   #page[data-surface="cork"] #editor:empty::before{color:rgba(74,47,22,.5)}
   /* stickies on cork: flat squares, like the reference */
   #page[data-surface="cork"] .sticky{border-radius:2px;box-shadow:0 2px 5px rgba(90,52,18,.28)}
@@ -416,28 +439,30 @@
   /* 4 — Dry-erase whiteboard (flat style, per reference): thick dark slate
      frame, pale blue-white surface, cyan clips on top, teal tray + eraser */
   #page[data-surface="whiteboard"]{
-    margin-top:16px;margin-bottom:10px;
-    border:22px solid #33505f;border-radius:4px;
+    border:clamp(12px,3vw,22px) solid #33505f;border-radius:0;
     background-color:#e4f0f1;
     box-shadow:inset 0 0 0 2px rgba(24,44,56,.35),
       0 2px 6px rgba(15,15,15,.14),0 14px 38px rgba(15,15,15,.13);
   }
-  /* two small light-cyan clips/pegs along the top edge */
+  /* two small light-cyan clips/pegs inside the top edge */
   #page[data-surface="whiteboard"]::before{
-    content:"";position:absolute;left:0;right:0;top:-40px;height:20px;z-index:3;pointer-events:none;
+    content:"";position:absolute;left:0;right:0;top:2px;height:16px;z-index:3;pointer-events:none;
     background-image:
       radial-gradient(ellipse 30px 20px at 12% 100%,#a9dade 0 96%,transparent 100%),
       radial-gradient(ellipse 30px 20px at 88% 100%,#a9dade 0 96%,transparent 100%);
     background-repeat:no-repeat;
   }
-  /* teal tray/sill along the bottom, red-and-white eraser at bottom-right */
+  /* teal tray/sill inside the bottom edge, red-and-white eraser at bottom-right */
   #page[data-surface="whiteboard"]::after{
-    content:"";position:absolute;left:-30px;right:-30px;bottom:-38px;height:34px;z-index:4;pointer-events:none;
+    content:"";position:absolute;left:6px;right:6px;bottom:6px;height:32px;z-index:4;pointer-events:none;
     background:
-      linear-gradient(to bottom,#e23b3b 0 11px,#f4f7f7 11px 20px) calc(100% - 108px) 0/76px 20px no-repeat,
-      linear-gradient(to bottom,#79bcc0,#5ea8ad) 0 20px/100% 14px no-repeat;
+      linear-gradient(to bottom,#e23b3b 0 11px,#f4f7f7 11px 20px) calc(100% - 88px) 0/70px 20px no-repeat,
+      linear-gradient(to bottom,#79bcc0,#5ea8ad) 0 20px/100% 12px no-repeat;
   }
-  #page[data-surface="whiteboard"] #editor{color:#24404f;padding-bottom:64px}
+  #page[data-surface="whiteboard"] #editor{
+    color:#24404f;padding-top:calc(var(--toggle) + 6px);
+    padding-bottom:calc(58px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  }
 
   /* 5 — White page */
   #page[data-surface="white"]{background:#ffffff;border:1px solid rgba(55,53,47,.12)}
@@ -447,7 +472,7 @@
 
   /* sticky notes */
   .sticky{
-    position:absolute;z-index:5;width:190px;height:170px;min-width:110px;min-height:90px;
+    position:absolute;z-index:5;width:min(190px,calc(100% - 24px));height:170px;min-width:110px;min-height:90px;
     display:flex;flex-direction:column;border-radius:3px;color:#33302a;
     box-shadow:0 3px 8px rgba(15,15,15,.22),0 10px 24px rgba(15,15,15,.16);
     font-size:calc(14.5px * var(--z));line-height:1.45;
@@ -514,27 +539,16 @@
     box-shadow:0 4px 18px rgba(10,25,30,.35);text-align:center;
     opacity:0;pointer-events:none;transition:opacity .2s ease;
   }
-  @media (min-width:861px){
-    body.sidebar-open #toast{left:calc(50% + var(--side-w) / 2)}
-  }
   #toast.show{opacity:1}
   #toast.err{background:#f2542d;color:#ffffff}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
 
-  /* ===== Phones, tablets & narrow embeds (<=860px): the sidebar
-     slides over the page (tap outside it, the Menu button, or its
-     close corner to dismiss it), the slim page keeps comfortable
-     margins with no sideways scroll, and the top-right corner
-     stays clear for Notion's popup. ===== */
+  /* ===== Phones, tablets & narrow embeds (<=860px): bigger touch
+     targets and 16px form text. Sizing itself is fluid at every
+     width (see #stage/#page), the sidebar overlays at every
+     width, and the top-right corner stays clear for Notion. ===== */
   @media (max-width:860px){
-    :root{--side-w:min(320px,86vw)}
-    #scrim{
-      display:block;position:fixed;inset:0;z-index:55;
-      background:rgba(10,25,30,.42);opacity:0;pointer-events:none;
-      transition:opacity .26s ease;
-    }
-    body.sidebar-open #scrim{opacity:1;pointer-events:auto}
-    #sidebar{padding:70px 12px 20px}
+    #sidebar{padding-left:12px;padding-right:12px;padding-bottom:20px}
     .section-head{min-height:56px}
     .menu-btn{min-height:48px}
     .tool-row button{min-height:44px}
@@ -545,48 +559,16 @@
     /* 16px form text stops iOS Safari auto-zooming on focus */
     #title,#padPicker,#tools select{font-size:16px}
     #padPicker{min-height:44px}
-    /* page: slim with margins, never wider than the screen; the
-       width slider still moves it between 82% and the full stage
-       width (see #page), and length still applies */
-    #stage{
-      padding:calc(72px + env(safe-area-inset-top,0px)) 14px
-        calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    }
-    #page{
-      min-height:calc((100dvh - 96px - env(safe-area-inset-top,0px)
-        - max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))) * var(--page-len));
-    }
-    #editor{padding-left:20px;padding-right:20px;min-height:calc(420px * min(var(--page-len),1))}
-    .draw-tool-row button{min-height:48px;font-size:13px}
-    #drawSize{height:40px}
-    .swatch{flex-basis:34px;width:34px;height:34px}
-    #page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
-      font-size:calc(16px * var(--z));
-    }
-    /* spiral: narrower binding, round holes and small fixed-size rings
-       (no stretched ovals), margins pulled in to give writing room */
-    #page[data-surface="spiral"]{
-      background-image:
-        linear-gradient(to right, transparent 42px, #22b8e6 42px, #22b8e6 44px, transparent 44px),
-        linear-gradient(to left, transparent 20px, #f2a7c3 20px, #f2a7c3 22px, transparent 22px),
-        repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule) - 1px),
-          rgba(34,184,230,.55) calc(var(--rule) - 1px), rgba(34,184,230,.55) var(--rule));
-    }
-    #page[data-surface="spiral"]::before{
-      width:30px;
-      background-image:
-        radial-gradient(circle at 21px 50%, #c9c9c4 0 4px, #9a9a94 5px, transparent 6px),
-        radial-gradient(ellipse 10px 6.5px at 9px 50%, transparent 55%, #8f8f8a 58%, #d7d7d2 72%, transparent 78%);
-      background-size:30px calc(var(--rule) * 1.5), 30px calc(var(--rule) * 1.5);
-    }
-    #page[data-surface="spiral"] #editor{padding-left:58px;padding-right:32px}
-    /* cork + whiteboard: slimmer frames so the writing area keeps width */
-    #page[data-surface="cork"]{border-width:12px;margin-top:56px}
-    #page[data-surface="cork"]::before{top:-72px;height:54px}
-    #page[data-surface="whiteboard"]{border-width:14px}
-    #page[data-surface="whiteboard"]::after{left:-12px;right:-12px}
-    /* stickies always fit inside the phone-width page */
-    .sticky{width:min(190px,calc(100% - 24px));max-width:calc(100% - 12px);font-size:calc(16px * var(--z))}
+    /* the page already fills the box at every width (fluid
+       type/padding/binding above); stickies fit inside it */
+    .sticky{max-width:calc(100% - 12px);font-size:calc(16px * var(--z))}
+  }
+  /* small column widget: icon-only Menu button so it stays out
+     of the writing (its label is still read by screen readers) */
+  @media (max-width:430px){
+    #menuToggle{padding:4px}
+    #menuToggle .toggle-label{display:none}
+    body.sidebar-open #menuToggle{padding-right:4px}
   }
 </style>
 </head>
@@ -816,21 +798,21 @@
     </div>
   </section>
 
-  <!-- Pad: size, zoom, and the rarely-used file actions -->
+  <!-- Pad: widget fill, zoom, and the rarely-used file actions -->
   <section class="side-section" id="section-pad" data-section="pad" aria-label="Pad">
-    <button class="section-head" type="button" data-section-btn="pad" aria-expanded="false" aria-controls="section-pad-body" title="Pad — page width and length, zoom, backup and export"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span><span class="chev" aria-hidden="true"></span></button>
+    <button class="section-head" type="button" data-section-btn="pad" aria-expanded="false" aria-controls="section-pad-body" title="Pad — widget fill, zoom, backup and export"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span><span class="chev" aria-hidden="true"></span></button>
     <div class="section-body" id="section-pad-body" hidden>
       <div class="size-head">
         <p class="sec-label">Page width</p>
-        <p id="sizeLabel">78%</p>
+        <p id="sizeLabel">100%</p>
       </div>
-      <input id="sizeRange" type="range" min="50" max="100" step="2" value="78" aria-label="Page width percent" />
+      <input id="sizeRange" type="range" min="50" max="100" step="2" value="100" aria-label="Page width percent of the Notion block" />
       <div class="size-head">
         <p class="sec-label">Page length</p>
         <p id="lengthLabel">100%</p>
       </div>
-      <input id="lengthRange" type="range" min="60" max="250" step="5" value="100" aria-label="Page length percent" />
-      <p class="side-hint">The page stays slim: width runs from a narrow column up to 640px at most. Length makes it shorter or longer to scroll. Each slider is remembered for this pad.</p>
+      <input id="lengthRange" type="range" min="60" max="250" step="5" value="100" aria-label="Page length percent of the Notion block" />
+      <p class="side-hint">At 100% the notepad fills the whole Notion block — drag the block in Notion to resize it. These sliders only shrink the page inside the block if you want that, and are remembered for this pad.</p>
       <p class="sec-label">Text zoom</p>
       <div id="zoomRow">
         <button id="zoomOut" type="button" title="Zoom text out">−</button>
@@ -911,7 +893,7 @@ if (SURFACES.indexOf(startSurface) === -1) startSurface = "";
 
 var currentId = "";
 var zoom = 1;
-var pageSize = 78;
+var pageSize = 100;
 var pageLength = 100;
 var saveTimer = null;
 var savedRange = null;
@@ -969,7 +951,7 @@ function loadPad(id){
 function blankPad(id){
   return {
     title: prettyName(id), html: "", surface: startSurface || "spiral",
-    stickies: [], drawing: [], zoom: 1, pageSize: 78, pageLength: 100, updatedAt: Date.now()
+    stickies: [], drawing: [], zoom: 1, pageSize: 100, pageLength: 100, widgetFill: true, updatedAt: Date.now()
   };
 }
 function ensurePad(id){
@@ -1042,27 +1024,21 @@ function applySurface(surface){
   }
   els.surfaceLabel.textContent = SURFACE_NAMES[surface];
 }
-/* Page width: the slider's percent is reinterpreted onto a slim
-   column — 50% = 470px, the default 78% = 565px, 100% = 640px —
-   instead of a percent of the window, so a pad saved at the old
-   wide 100% still reopens much thinner. Saved per pad, and
-   independent of text zoom and page length, so ruled lines stay
-   aligned. --page-num feeds the narrow-screen margin term in
-   the #page width, where the pixel width alone would overflow. */
+/* Page width: percent of the Notion embed box. 100% (the
+   default) fills the block edge to edge at any size — there is
+   no fixed pixel cap — and lower values shrink the page inside
+   the box. Saved per pad, independent of text zoom. */
 function applyPageSize(p){
-  pageSize = Math.min(100, Math.max(50, Math.round(Number(p) || 78)));
-  els.page.style.setProperty("--page-w", Math.round(300 + pageSize * 3.4) + "px");
-  els.page.style.setProperty("--page-num", pageSize);
+  pageSize = Math.min(100, Math.max(50, Math.round(Number(p) || 100)));
+  els.page.style.setProperty("--page-w-pct", pageSize + "%");
   els.sizeRange.value = pageSize;
   els.sizeLabel.textContent = pageSize + "%";
   var nodes = els.stickies.children;
   for (var j = 0; j < nodes.length; j++) clampSticky(nodes[j]);
 }
-/* Page length: % of the window/embed height (100% = fills it, as
-   before; up to 250% for a longer page, down to 60% for a shorter
-   one), saved per pad alongside the width. The editor stretches
-   to fill the page, so the whole length is writing/drawing room;
-   the drawing canvas follows via its ResizeObserver. */
+/* Page length: percent of the embed box height. 100% fills it;
+   more makes a longer page to scroll inside the widget, less a
+   shorter one. Saved per pad alongside the width. */
 function applyPageLength(p){
   pageLength = Math.min(250, Math.max(60, Math.round((Number(p) || 100) / 5) * 5));
   els.page.style.setProperty("--page-len", pageLength / 100);
@@ -1238,9 +1214,15 @@ function openPad(id){
   }
   els.editor.innerHTML = sanitize(html);
   syncHeaderBoxes();
+  /* one-time migration to widget sizing: a pad saved before
+     full-fill (narrower width/length, no widgetFill flag) is
+     reset to fill the Notion block; after that, whatever the
+     sliders are set to is kept as chosen */
+  var migrated = pad.widgetFill !== true;
+  if (migrated) { pad.pageSize = 100; pad.pageLength = 100; }
   applySurface(pad.surface);
   applyZoom(typeof pad.zoom === "number" ? pad.zoom : 1);
-  applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 78);
+  applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 100);
   applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 100);
   renderStickies(pad.stickies);
   strokes = validStrokes(pad.drawing);
@@ -1255,6 +1237,7 @@ function openPad(id){
   refreshPicker();
   updateCount();
   setStatus(storageIsReal ? "Saved" : "Saving blocked in this browser", storageIsReal ? "ok" : "err");
+  if (migrated) saveNow(); /* persist the full-fill size + flag */
 }
 function saveNow(){
   if (!currentId) return;
@@ -1267,6 +1250,7 @@ function saveNow(){
     zoom: zoom,
     pageSize: pageSize,
     pageLength: pageLength,
+    widgetFill: true,
     updatedAt: Date.now()
   }));
   if (!storageIsReal) {
@@ -1379,9 +1363,9 @@ els.zoomOut.addEventListener("click", function(){ applyZoom(zoom - 0.1); queueSa
 els.zoomLabel.addEventListener("click", function(){ applyZoom(1); queueSave(); });
 
 /* Left sidebar: the Menu button at the top-left opens and closes
-   the panel (on a wide screen it pushes the page over; on a phone
-   it slides over the page and tapping the scrim outside it closes
-   it; Escape closes it too). Inside, one section — Menu / Style /
+   the panel as an overlay drawer at every size (it never pushes
+   or resizes the page inside the embed; tapping the scrim
+   outside it, its close corner, or Escape closes it). Inside, one section — Menu / Style /
    Write / Draw / Pad — is expanded at a time; tapping its head
    again collapses it. Selecting Draw also turns drawing on;
    selecting any other section turns it off. Closing the panel
@@ -1453,7 +1437,7 @@ document.querySelectorAll("[data-section-btn]").forEach(function(btn){
     toggleSection(btn.getAttribute("data-section-btn"));
   });
 });
-/* tapping outside the panel on a phone closes it */
+/* tapping outside the panel closes it, at any size */
 els.scrim.addEventListener("click", closePanel);
 document.addEventListener("keydown", function(e){
   if (e.key !== "Escape") return;
