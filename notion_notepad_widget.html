@@ -6,6 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Notepad</title>
+<meta name="widget-layout" content="notion-grid-v3" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet" />
@@ -609,95 +610,110 @@ body.sidebar-open #menuToggle{left:calc(var(--side-w) - 42px)}
 @media(max-width:380px){:root{--quick-w:61px}#quickRail{gap:4px;padding:5px 2px}#quickRail button{flex-basis:50px}#quickRail img,.quick-sticky-icon{width:28px;height:28px}#quickHeader{padding-left:91px}#quickSave{display:none}}
 
 
-/* Responsive Notion iframe density. Use the frame's CSS viewport, not the
-   outer device's resolution. Preserve all ten tools in short embeds. */
-:root{
-  --quick-icon:28px;
-  --quick-font-scale:1;
-  --quick-rule-size:24px;
-  --quick-top:38px;
-  --quick-foot:22px;
-  --quick-w:64px;
+
+/* NOTION EMBED V3: the outer frame is the sizing container. The
+   header, toolbar, editor and footer are normal grid tracks, not
+   independent viewport-sized fixed panels. Only the editor scrolls. */
+html{width:100%;height:100%;margin:0;overflow:hidden}
+body{
+  position:relative;inset:auto;width:100%;height:100%;min-width:0;min-height:0;
+  margin:0;padding:0 0 var(--kb);overflow:hidden;
+  display:grid;
+  grid-template-columns:var(--quick-w) minmax(0,1fr);
+  grid-template-rows:var(--quick-top) minmax(0,1fr) var(--quick-foot);
+  grid-template-areas:"header header" "tools writing" "footer footer";
+  --quick-top:28px;--quick-foot:18px;--quick-w:48px;
+  --quick-icon:19px;--quick-rule-size:18px;--quick-font-scale:.93;
 }
-#quickHeader{padding-left:94px}
-#quickRail{gap:4px;padding:5px 3px}
-#quickRail button{min-width:0;min-height:0;flex:1 1 0;max-height:57px;gap:4px}
+#quickHeader,#quickRail,#quickFoot,#stage{
+  position:relative;inset:auto;width:auto;height:auto;min-width:0;min-height:0;
+  max-width:none;max-height:none;margin:0;
+}
+#quickHeader{grid-area:header;padding:0 7px 0 34px;gap:6px;overflow:hidden}
+#quickTitle{font:600 12px/1.2 Arial,sans-serif;width:100%;padding:0;min-height:0}
+#quickSave{font-size:9px}
+#menuToggle{top:3px;left:4px;height:22px;min-width:22px;padding:2px}
+#menuToggle .flat-icon{width:18px;height:18px}
+#menuToggle .toggle-label{display:none}
+body.sidebar-open #menuToggle{left:calc(var(--side-w) - 30px)}
+#quickRail{
+  grid-area:tools;display:grid;grid-template-columns:1fr;
+  grid-template-rows:repeat(10,minmax(0,1fr));gap:2px;padding:3px;
+  align-items:stretch;overflow:hidden;border-right:1px solid var(--quick-border);
+  border-bottom:0;
+}
+#quickRail button{
+  width:100%;height:100%;min-width:0;min-height:0;max-height:none;
+  padding:1px;gap:2px;flex:none;border-radius:4px;font:600 8px/1.05 Arial,sans-serif;
+}
 #quickRail img,.quick-sticky-icon{width:var(--quick-icon);height:var(--quick-icon);flex:0 0 var(--quick-icon)}
-.quick-sticky-icon .back{width:86%;height:86%;border-radius:2px}
-.quick-sticky-icon .front{top:18%;left:18%;width:82%;height:82%}
-#page{--rule:calc(var(--quick-rule-size) * var(--z))}
-#page[data-surface="spiral"],#page[data-surface="legal"]{--rule:calc(var(--quick-rule-size) * var(--z))}
+#quickRail button>span:not(.quick-sticky-icon){display:block}
+#quickFoot{grid-area:footer;overflow:hidden;padding:0 6px;gap:6px;font-size:9px}
+#quickCount{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#quickFoot a{font-size:9px}
+#stage{grid-area:writing;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:0;overscroll-behavior:contain}
+#page{
+  --rule:calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z));
+  min-width:0;max-width:100%;box-shadow:none;
+}
+#page[data-surface="spiral"],#page[data-surface="legal"]{
+  --rule:calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z));
+}
 #editor,#page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
-  font-size:calc(var(--quick-size,14px) * var(--z) * var(--quick-font-scale));
+  font-size:calc(var(--quick-size,14px) * var(--quick-font-scale) * var(--z));
+  min-width:0;line-height:var(--rule);padding-bottom:8px;
 }
-#quickFoot{overflow:hidden;gap:6px}
-#quickFoot span,#quickFoot a{white-space:nowrap}
-@media(min-height:660px) and (min-width:420px){
-  :root{--quick-top:42px;--quick-foot:25px;--quick-w:72px}
-  #quickRail{gap:5px;padding:7px 4px}
-  #quickRail button{flex:0 0 52px;gap:5px}
-  #quickHeader{padding-left:104px}
+#page[data-surface="spiral"]{--margin-x:clamp(18px,6%,30px);--rmargin:3.4%}
+#page[data-surface="spiral"] #editor{padding-top:0;padding-left:calc(var(--margin-x) + 3px);padding-right:calc(var(--rmargin) + 3px)}
+#page[data-surface="spiral"]::before{left:2px;width:calc(var(--margin-x) - 5px);background:repeating-linear-gradient(to bottom,transparent 0 4px,#64748b 4px 5px,#cbd5e1 5px 7px,#94a3b8 7px 8px,#475569 8px 9px,transparent 9px var(--rule));filter:none}
+#quickPop{left:calc(var(--quick-w) + 4px);top:calc(var(--quick-top) + 4px);width:230px;max-width:calc(100% - var(--quick-w) - 8px);max-height:calc(100% - var(--quick-top) - var(--quick-foot) - var(--kb) - 8px);padding:8px;font-size:12px}
+#quickPop .qgrid{gap:4px;margin:6px 0}
+#quickPop button,#quickPop input{padding:6px;font-size:12px}
+@media(min-height:650px) and (min-width:480px){
+  body{--quick-w:60px;--quick-top:34px;--quick-foot:22px;--quick-icon:24px;--quick-rule-size:20px;--quick-font-scale:1}
+  #quickHeader{padding-left:42px}
+  #quickRail button{font-size:9px;max-height:50px}
+  #quickRail{grid-template-rows:repeat(10,minmax(0,50px));gap:4px}
+  #menuToggle{top:4px;left:5px;height:26px;min-width:26px}
+  #menuToggle .flat-icon{width:22px;height:22px}
+  #quickTitle{font-size:14px}
 }
-@media(max-height:659px){
-  :root{--quick-icon:23px}
-  #quickRail button{max-height:48px;font-size:9px;gap:3px}
-}
-@media(max-width:460px){
-  :root{--quick-w:53px;--quick-icon:22px;--quick-top:30px;--quick-foot:18px;--quick-font-scale:.93;--quick-rule-size:21px}
-  #quickHeader{padding:0 6px 0 37px;gap:5px}
-  #quickTitle{font-size:12px}
+@media(max-height:519px), (max-width:259px){
+  body{
+    --quick-w:0px;--quick-top:24px;--quick-foot:15px;--quick-icon:17px;
+    --quick-rule-size:18px;--quick-font-scale:.9;--toolbar-h:28px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:var(--quick-top) var(--toolbar-h) minmax(0,1fr) var(--quick-foot);
+    grid-template-areas:"header" "tools" "writing" "footer";
+  }
+  #quickHeader{padding-left:30px}
   #quickSave{display:none}
-  #menuToggle{top:3px;left:4px;height:24px;min-width:24px;padding:2px}
-  #menuToggle .flat-icon{width:20px;height:20px}
-  #menuToggle .toggle-label{display:none}
-  body.sidebar-open #menuToggle{left:calc(var(--side-w) - 30px)}
-  #quickFoot{font-size:8px;padding:0 5px}
-  #quickRail{padding:3px 2px;gap:3px}
-  #quickRail button{font-size:8px;gap:2px}
-  #page[data-surface="spiral"]{--margin-x:max(23px,6.5%);--rmargin:3.8%}
-  #page[data-surface="spiral"] #editor{padding-left:calc(var(--margin-x) + 3px);padding-right:calc(var(--rmargin) + 4px)}
-  #page[data-surface="spiral"]::before{left:2px;width:calc(var(--margin-x) - 5px);background:repeating-linear-gradient(to bottom,transparent 0 5px,#64748b 5px 6px,#cbd5e1 6px 8px,#94a3b8 8px 9px,#475569 9px 10px,transparent 10px var(--rule));filter:none}
-}
-@media(max-height:500px){
-  :root{--quick-top:28px;--quick-foot:16px;--quick-icon:18px;--quick-w:39px;--quick-font-scale:.9;--quick-rule-size:20px}
-  #quickHeader{padding:0 6px 0 37px}
-  #quickTitle{font-size:12px}
-  #quickSave{display:none}
-  #menuToggle{top:2px;left:4px;height:24px;min-width:24px;padding:2px}
-  #menuToggle .flat-icon{width:20px;height:20px}
-  #menuToggle .toggle-label{display:none}
-  body.sidebar-open #menuToggle{left:calc(var(--side-w) - 30px)}
-  #quickFoot{font-size:8px;padding:0 5px}
-  #quickRail{gap:2px;padding:3px 2px}
-  #quickRail button{gap:0;max-height:36px;padding:0}
+  #menuToggle{top:2px;left:3px;height:20px;min-width:20px}
+  #menuToggle .flat-icon{width:16px;height:16px}
+  #quickRail{grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:1fr;gap:1px;padding:2px 3px;border-right:0;border-bottom:1px solid var(--quick-border)}
+  #quickRail button{gap:0;padding:1px;max-height:none}
   #quickRail button>span:not(.quick-sticky-icon){display:none}
-  #editor{padding-bottom:8px;padding-top:7px}
-  #page[data-surface="spiral"]{--margin-x:max(22px,6%);--rmargin:3.8%}
-  #page[data-surface="spiral"] #editor{padding-left:calc(var(--margin-x) + 3px);padding-right:calc(var(--rmargin) + 4px);padding-top:0}
-  #page[data-surface="spiral"]::before{left:2px;width:calc(var(--margin-x) - 5px);background:repeating-linear-gradient(to bottom,transparent 0 5px,#64748b 5px 6px,#cbd5e1 6px 8px,#94a3b8 8px 9px,#475569 9px 10px,transparent 10px var(--rule));filter:none}
-  #quickPop{font-size:11px;padding:6px;left:calc(var(--quick-w) + 3px);top:calc(var(--quick-top) + 3px);max-width:calc(100vw - var(--quick-w) - 6px);max-height:calc(100dvh - var(--quick-top) - var(--quick-foot) - var(--kb) - 6px)}
-  #quickPop .qgrid{gap:3px;margin:5px 0}
-  #quickPop button,#quickPop input{padding:4px;font-size:11px}
+  #quickFoot{font-size:8px}
+  #quickFoot a{font-size:8px}
+  #quickPop{left:4px;top:calc(var(--quick-top) + var(--toolbar-h) + 4px);max-width:calc(100% - 8px);max-height:calc(100% - var(--quick-top) - var(--toolbar-h) - var(--quick-foot) - var(--kb) - 8px)}
 }
-@media(max-height:350px){
-  :root{--quick-top:25px;--quick-foot:15px;--quick-w:58px;--quick-icon:18px;--quick-rule-size:18px;--quick-font-scale:.86}
-  #quickRail{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(5,minmax(0,1fr));gap:2px;padding:3px;align-items:stretch;overflow:hidden}
-  #quickRail button{width:100%;height:100%;max-height:none;border-radius:4px}
-  #menuToggle{height:22px;min-width:22px;top:1px}
-  #menuToggle .flat-icon{width:18px;height:18px}
-  #quickHeader{padding-left:33px}
-  #quickTitle{font-size:11px}
+@media(max-width:259px){
+  body{--toolbar-h:48px;--quick-icon:16px}
+  #quickRail{grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
 }
-@media(max-height:174px){
-  :root{--quick-w:0px;--quick-top:23px;--quick-foot:13px;--quick-icon:15px;--quick-rule-size:17px;--compact-bar:25px}
-  #quickRail{top:var(--quick-top);left:0;right:0;bottom:auto;width:100%;height:var(--compact-bar);grid-template-columns:repeat(10,minmax(21px,1fr));grid-template-rows:1fr;gap:1px;border-right:0;border-bottom:1px solid var(--quick-border);padding:2px;overflow-x:auto;overflow-y:hidden}
-  #stage{top:calc(var(--quick-top) + var(--compact-bar));left:0}
-  #quickPop{top:calc(var(--quick-top) + var(--compact-bar) + 2px);left:3px;max-height:calc(100dvh - var(--quick-top) - var(--compact-bar) - var(--quick-foot) - var(--kb) - 5px)}
+@media(min-width:460px) and (max-height:519px){
+  body{--quick-top:32px;--toolbar-h:0px;--quick-foot:15px;grid-template-columns:minmax(85px,1fr) minmax(260px,2.4fr);grid-template-rows:var(--quick-top) minmax(0,1fr) var(--quick-foot);grid-template-areas:"header tools" "writing writing" "footer footer"}
+  #quickHeader{border-right:1px solid var(--quick-border)}
+  #quickRail{padding:3px 4px;}
+  #menuToggle{top:5px}
 }
-@media(max-width:250px){
+@media(max-height:130px){
+  body{--quick-top:20px;--toolbar-h:23px;--quick-foot:12px;--quick-icon:14px}
+  #quickFoot{font-size:7px}
   #quickFoot a{font-size:7px}
-  #quickCount{overflow:hidden;text-overflow:ellipsis}
 }
+@media(max-height:130px) and (max-width:259px){body{--toolbar-h:40px}}
+@media (max-height:130px) and (min-width:460px){body{--quick-top:24px;--toolbar-h:0px}}
 
 </style>
 </head>
@@ -2383,6 +2399,7 @@ window.addEventListener("beforeunload", saveNow);
   els.title.addEventListener('input',sync);
   title.addEventListener('input',function(){els.title.value=title.value;queueSave();});
   window.addEventListener('resize',baseline);
+  if(window.ResizeObserver)new ResizeObserver(baseline).observe(els.editor);
   rail.addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault();});
   rail.addEventListener('click',function(e){
     var b=e.target.closest('button[data-quick]');if(!b)return;
