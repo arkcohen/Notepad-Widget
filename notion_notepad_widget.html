@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Notepad</title>
-<meta name="widget-layout" content="notion-grid-v3" />
+<meta name="widget-layout" content="notion-grid-v3.1" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet" />
@@ -653,14 +653,14 @@ body.sidebar-open #menuToggle{left:calc(var(--side-w) - 30px)}
 #quickFoot a{font-size:9px}
 #stage{grid-area:writing;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:0;overscroll-behavior:contain}
 #page{
-  --rule:calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z));
+  --rule:max(18px,calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z)));
   min-width:0;max-width:100%;box-shadow:none;
 }
 #page[data-surface="spiral"],#page[data-surface="legal"]{
-  --rule:calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z));
+  --rule:max(18px,calc(max(var(--quick-rule-size),calc(var(--quick-size,14px) * var(--quick-font-scale) + 4px)) * var(--z)));
 }
 #editor,#page[data-surface="spiral"] #editor,#page[data-surface="legal"] #editor{
-  font-size:calc(var(--quick-size,14px) * var(--quick-font-scale) * var(--z));
+  font-size:max(12px,calc(var(--quick-size,14px) * var(--quick-font-scale) * var(--z)));
   min-width:0;line-height:var(--rule);padding-bottom:8px;
 }
 #page[data-surface="spiral"]{--margin-x:clamp(18px,6%,30px);--rmargin:3.4%}
