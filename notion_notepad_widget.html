@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark" />
 <link rel="icon" href="data:," />
 <title>Notepad</title>
-<meta name="widget-layout" content="notion-adaptive-v4" />
+<meta name="widget-layout" content="notion-adaptive-scroll-v5" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Graduate&display=swap" rel="stylesheet" />
@@ -620,7 +620,7 @@ html{width:100%;height:100%;margin:0;overflow:hidden}
 body{
   position:relative;inset:auto;width:100%;height:100%;min-width:0;min-height:0;
   margin:0;padding:0 0 var(--kb);overflow:hidden;
-  --ui:.8;--rail-cols:2;--labels:0;
+  --ui:.8;--rail-cols:2;--labels:0;--paper-scroll-w:13px;
   --quick-top:max(21px,calc(29px * var(--ui)));
   --quick-foot:max(13px,calc(19px * var(--ui)));
   --quick-icon:max(14px,calc(23px * var(--ui)));
@@ -631,9 +631,9 @@ body{
   --side-w:min(270px,calc(100% - var(--quick-w)));
   --toggle:var(--menu-size);
   display:grid;
-  grid-template-columns:var(--quick-w) minmax(0,1fr);
+  grid-template-columns:var(--quick-w) minmax(0,1fr) var(--paper-scroll-w);
   grid-template-rows:var(--quick-top) minmax(0,1fr) var(--quick-foot);
-  grid-template-areas:"rail header" "rail writing" "rail footer";
+  grid-template-areas:"rail header header" "rail writing scrollbar" "rail footer footer";
 }
 body[data-tool-labels="yes"]{
   --tool-h:max(37px,calc(43px * var(--ui)));
@@ -683,7 +683,30 @@ body[data-tool-labels="yes"] #quickRail button>span:not(.quick-sticky-icon){disp
 #quickFoot{grid-area:footer;overflow:hidden;padding:0 5px;gap:6px;font-size:max(8px,calc(10px * var(--ui)))}
 #quickCount{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #quickFoot a{font-size:inherit;flex:none;white-space:nowrap}
-#stage{grid-area:writing;overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:0;overscroll-behavior:contain}
+#stage{
+  grid-area:writing;overflow-y:auto;overflow-x:hidden;display:block;padding:0;
+  overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+#stage::-webkit-scrollbar{display:none}
+#stage #page{margin:0 auto;height:auto}
+#paperScroll{
+ grid-area:scrollbar;position:relative;min-width:0;min-height:0;
+ background:#e7edf1;border-left:1px solid #cbd5df;cursor:pointer;
+ touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#paperScrollThumb{
+ position:absolute;display:block;left:2px;right:2px;top:2px;min-height:18px;
+ border:1px solid #7495ad;background:#8dabbd;border-radius:6px;
+ cursor:grab;pointer-events:none;
+}
+#paperScroll:hover #paperScrollThumb,#paperScroll:focus-visible #paperScrollThumb,#paperScroll.dragging #paperScrollThumb{background:#65899e}
+#paperScroll:focus-visible{outline:2px solid #268dc3;outline-offset:-2px}
+#paperScroll[data-scrollable="no"] #paperScrollThumb{opacity:.45}
+body.quick-dark #paperScroll{background:#31363c;border-color:#4e545b}
+body.quick-dark #paperScrollThumb{background:#8297a7;border-color:#a1b4c3}
+@media(pointer:coarse){body{--paper-scroll-w:15px}}
+
 #page,#page[data-surface="spiral"],#page[data-surface="legal"]{
   --writing-font:max(11px,calc(var(--quick-size,14px) * var(--ui) * var(--z)));
   --rule:max(15px,calc(20px * var(--ui) * var(--z)),calc(var(--writing-font) + 4px));
@@ -977,7 +1000,7 @@ body[data-tool-labels="yes"] #quickRail button>span:not(.quick-sticky-icon){disp
         <p id="lengthLabel">100%</p>
       </div>
       <input id="lengthRange" type="range" min="60" max="250" step="5" value="100" aria-label="Page length percent of the Notion block" />
-      <p class="side-hint">At 100% the notepad fills the whole Notion block — drag the block in Notion to resize it. These sliders only shrink the page inside the block if you want that, and are remembered for this pad.</p>
+      <p class="side-hint">At 100% the paper fills the Notion block. At 200% it has twice the writing space, accessible with the right scrollbar. Drag the block in Notion to resize the visible frame.</p>
       <p class="sec-label">Text zoom</p>
       <div id="zoomRow">
         <button id="zoomOut" type="button" title="Zoom text out">−</button>
@@ -1033,6 +1056,7 @@ body[data-tool-labels="yes"] #quickRail button>span:not(.quick-sticky-icon){disp
     <div id="stickies"></div>
   </div>
 </main>
+<div id="paperScroll" role="scrollbar" aria-label="Scroll notebook" aria-controls="stage" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" tabindex="0"><span id="paperScrollThumb" aria-hidden="true"></span></div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1134,7 +1158,7 @@ function loadPad(id){
 function blankPad(id){
   return {
     title: prettyName(id), html: "", surface: startSurface || "spiral",
-    stickies: [], drawing: [], zoom: 1, pageSize: 100, pageLength: 100, widgetFill: true, widgetFillV4: true, updatedAt: Date.now()
+    stickies: [], drawing: [], zoom: 1, pageSize: 100, pageLength: 200, widgetFill: true, widgetFillV4: true, widgetScrollV5: true, updatedAt: Date.now()
   };
 }
 function ensurePad(id){
@@ -1192,7 +1216,7 @@ function refreshPicker(){
 }
 function updateCount(){
   var text = (els.editor.innerText || "").trim();
-  var words = text ? text.split(/\\s+/).length : 0;
+  var words = text ? text.split(/\s+/).length : 0;
   els.count.textContent = words + (words === 1 ? " word" : " words") +
     " · " + (els.editor.innerText || "").length + " characters";
 }
@@ -1402,11 +1426,16 @@ function openPad(id){
      reset to fill the Notion block; after that, whatever the
      sliders are set to is kept as chosen */
   var migrated = pad.widgetFillV4 !== true;
-  if (migrated) { pad.pageSize = 100; pad.pageLength = 100; pad.zoom = 1; }
+  if (migrated) { pad.pageSize = 100; pad.pageLength = 200; pad.zoom = 1; }
+  /* Extra paper by default, without stretching existing drawings. Keep custom
+     page lengths and all saved content; only expand the old 100% default. */
+  var scrollMigrated=pad.widgetScrollV5!==true;
+  if(scrollMigrated && (!pad.drawing || !pad.drawing.length) && (!pad.pageLength || pad.pageLength===100)) pad.pageLength=200;
+  document.getElementById('stage').scrollTop=0;
   applySurface(pad.surface);
   applyZoom(typeof pad.zoom === "number" ? pad.zoom : 1);
   applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 100);
-  applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 100);
+  applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 200);
   renderStickies(pad.stickies);
   strokes = validStrokes(pad.drawing);
   currentStroke = null;
@@ -1420,7 +1449,7 @@ function openPad(id){
   refreshPicker();
   updateCount();
   setStatus(storageIsReal ? "Saved" : "Saving blocked in this browser", storageIsReal ? "ok" : "err");
-  if (migrated) saveNow(); /* persist the full-fill size + flag */
+  if (migrated || scrollMigrated) saveNow(); /* persist layout without changing notes */
 }
 function saveNow(){
   if (!currentId) return;
@@ -1433,7 +1462,7 @@ function saveNow(){
     zoom: zoom,
     pageSize: pageSize,
     pageLength: pageLength,
-    widgetFill: true, widgetFillV4: true,
+    widgetFill: true, widgetFillV4: true, widgetScrollV5: true,
     updatedAt: Date.now()
   }));
   if (!storageIsReal) {
@@ -2482,11 +2511,88 @@ window.addEventListener("beforeunload", saveNow);
   scaleInput.addEventListener('input',function(){manualScale=Number(scaleInput.value);store(PREFIX+'widget-scale-v4',String(manualScale));fitFrame();});
   document.getElementById('fitWidget').addEventListener('click',function(){
     manualScale=100;store(PREFIX+'widget-scale-v4','100');
-    applyPageSize(100);applyPageLength(100);applyZoom(1);fitFrame();queueSave();
+    applyPageSize(100);applyPageLength(200);applyZoom(1);fitFrame();queueSave();
   });
   window.addEventListener('resize',fitFrame);
   if(window.ResizeObserver)new ResizeObserver(fitFrame).observe(document.body);
   chrome();loadPrefs();fitFrame();
+})();
+
+
+/* Right-hand scrollbar stays visible even in WKWebView and browsers that hide
+   native overlay scrollbars. It controls the actual scroll container without
+   moving the header, tool rail, or footer. Touch scrolling in the paper remains
+   native, so typing, selection, sticky notes and drawing keep their behavior. */
+(function(){
+  var stage=document.getElementById('stage'),page=document.getElementById('page');
+  var bar=document.getElementById('paperScroll'),thumb=document.getElementById('paperScrollThumb');
+  var dragging=null,scheduled=false;
+  function metrics(){
+    var max=Math.max(0,stage.scrollHeight-stage.clientHeight),height=Math.max(0,bar.clientHeight-4);
+    var thumbHeight=max?Math.min(height,Math.max(18,height*stage.clientHeight/stage.scrollHeight)):height;
+    return {max:max,height:height,thumb:thumbHeight,travel:Math.max(0,height-thumbHeight)};
+  }
+  function render(){
+    scheduled=false;var m=metrics();
+    thumb.style.height=m.thumb+'px';
+    thumb.style.top=(2+(m.max?stage.scrollTop/m.max*m.travel:0))+'px';
+    bar.dataset.scrollable=m.max>0?'yes':'no';
+    bar.setAttribute('aria-valuemax',String(Math.round(m.max)));
+    bar.setAttribute('aria-valuenow',String(Math.round(Math.max(0,stage.scrollTop))));
+    bar.setAttribute('aria-valuetext',m.max?Math.round(stage.scrollTop/m.max*100)+'%':'All paper visible');
+    bar.setAttribute('aria-disabled',String(!m.max));
+  }
+  function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(render)}}
+  function moveTo(y,offset){
+    var m=metrics();if(!m.max||!m.travel)return;
+    var relative=y-bar.getBoundingClientRect().top-2-offset;
+    stage.scrollTop=Math.min(1,Math.max(0,relative/m.travel))*m.max;
+    render();
+  }
+  stage.addEventListener('scroll',schedule,{passive:true});
+  bar.addEventListener('pointerdown',function(e){
+    var m=metrics();if(!m.max)return;
+    e.preventDefault();var rect=thumb.getBoundingClientRect();
+    var inside=e.clientY>=rect.top&&e.clientY<=rect.bottom;
+    dragging={id:e.pointerId,offset:inside?e.clientY-rect.top:m.thumb/2};
+    bar.classList.add('dragging');
+    try{bar.setPointerCapture(e.pointerId)}catch(err){}
+    if(!inside)moveTo(e.clientY,dragging.offset);
+  });
+  bar.addEventListener('pointermove',function(e){
+    if(!dragging||e.pointerId!==dragging.id)return;
+    e.preventDefault();moveTo(e.clientY,dragging.offset);
+  });
+  function end(e){if(dragging&&e.pointerId===dragging.id){dragging=null;bar.classList.remove('dragging')}}
+  bar.addEventListener('pointerup',end);bar.addEventListener('pointercancel',end);bar.addEventListener('lostpointercapture',end);
+  bar.addEventListener('wheel',function(e){
+    if(!metrics().max)return;
+    e.preventDefault();stage.scrollTop+=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?stage.clientHeight:1);
+  },{passive:false});
+  bar.addEventListener('keydown',function(e){
+    var m=metrics(),line=parseFloat(getComputedStyle(document.getElementById('editor')).lineHeight)||20;
+    var pos=stage.scrollTop;
+    switch(e.key){
+      case 'ArrowDown':pos+=line;break;case 'ArrowUp':pos-=line;break;
+      case 'PageDown':pos+=stage.clientHeight*.9;break;case 'PageUp':pos-=stage.clientHeight*.9;break;
+      case 'Home':pos=0;break;case 'End':pos=m.max;break;default:return;
+    }
+    e.preventDefault();stage.scrollTop=pos;render();
+  });
+  if(window.ResizeObserver){var observer=new ResizeObserver(schedule);observer.observe(stage);observer.observe(page)}
+  var editor=document.getElementById('editor');
+  editor.addEventListener('input',function(){
+    schedule();
+    requestAnimationFrame(function(){
+      var selection=window.getSelection();
+      if(document.activeElement!==editor||!selection||!selection.rangeCount||!selection.isCollapsed||!editor.contains(selection.anchorNode))return;
+      var range=selection.getRangeAt(0).cloneRange(),r=range.getBoundingClientRect(),bounds=stage.getBoundingClientRect();
+      if(!(r.width||r.height))return;
+      if(r.bottom>bounds.bottom-3)stage.scrollTop+=r.bottom-bounds.bottom+5;
+      else if(r.top<bounds.top+2)stage.scrollTop-=bounds.top-r.top+4;
+    });
+  });
+  window.addEventListener('resize',schedule);render();
 })();
 
 </script>
