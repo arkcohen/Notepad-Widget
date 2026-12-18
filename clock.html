@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Desk Widgets Clock</title>
+<meta name="widget-version" content="clock-custom-v2">
 <style>
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
 body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:transparent;--ink:#203c51;--muted:#59758b;--surface:#eaf5ff;--face:#fff;--accent:#3d8bdf;--c2:#62c7e5;--c3:#ffc94a;--c4:#33bd9a}
-.widget{width:100%;height:100%;container-type:size;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(2px,2vh,13px);padding:clamp(4px,2.5vmin,17px);border-radius:clamp(4px,4vmin,22px);background:var(--surface);overflow:hidden;text-align:center;position:relative}
+.widget{width:100%;height:100%;container-type:size;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(2px,2vh,13px);padding:clamp(4px,2.5vmin,17px);border-radius:clamp(4px,4vmin,22px);background:var(--widget-bg,var(--surface));overflow:hidden;text-align:center;position:relative}
 .dial{position:relative;flex:none;width:min(70cqh,86cqw);height:min(70cqh,86cqw);max-width:410px;max-height:410px;border-radius:50%;background:conic-gradient(var(--accent) 0deg 90deg,var(--c2) 90deg 180deg,var(--c3) 180deg 270deg,var(--c4) 270deg);padding:0}
 .dial-inner{position:absolute;inset:7%;background:var(--face);border-radius:50%;display:flex;align-items:center;justify-content:center}
 .marker{position:absolute;width:1.7%;height:4%;left:49.15%;top:5%;transform-origin:50% 1125%;border-radius:4px;background:var(--ink);opacity:.38}
@@ -41,23 +42,41 @@ body[data-style="classic"] .marker:not(.major){opacity:.55}
 .colon{font-size:clamp(14px,min(28cqh,10cqw),60px);font-weight:800;color:var(--accent)}
 .flip-period{font-size:clamp(8px,min(7cqh,3.8cqw),21px);font-weight:700;color:var(--muted);align-self:flex-end;padding-bottom:5px}
 body[data-style="flip"] .widget{gap:clamp(4px,4cqh,18px)}
-body[data-style="digital"] .widget{background:var(--surface)}
+body[data-style="digital"] .widget{background:var(--widget-bg,var(--surface))}
 body[data-style="digital"] .digital{padding:2% 1%}
 body[data-style="digital"] .clock-time{font-family:Arial,Helvetica,sans-serif}
 body[data-date="no"] .date{display:none}
 body[data-seconds="no"] .second{display:none}
 [hidden]{display:none!important}
 @container (max-height:115px){.dial{width:min(74cqh,83cqw);height:min(74cqh,83cqw)} .meta{font-size:9px} .clock-time{font-size:10px}}
+/* Clock scale changes the content, not the Notion block dimensions. */
+.clock-content{
+ container-type:size;flex:none;display:flex;align-items:center;justify-content:center;flex-direction:column;
+ width:calc(100% * var(--clock-scale,1));height:calc(100% * var(--clock-scale,1));
+ min-width:0;min-height:0;gap:clamp(2px,2cqh,13px)
+}
+body[data-style="flip"] .clock-content{gap:clamp(4px,4cqh,18px)}
+#analogReadout,.digital .clock-time{color:var(--outer-ink,var(--ink))}
+.meta,.flip-period,.digital .clock-time .period{color:var(--outer-muted,var(--muted))}
+.digital .clock-time .time-accent{color:var(--outer-accent,var(--accent))}
+body[data-style="color"] .dial,body[data-style="classic"] .dial{width:min(64cqh,86cqw);height:min(64cqh,86cqw)}
+body[data-style="digital"] .digital .clock-time{font-size:clamp(10px,min(25cqh,13cqw),150px)}
+@container(max-height:115px){
+ .dial{width:min(58cqh,80cqw)!important;height:min(58cqh,80cqw)!important}
+ #analogReadout{font-size:clamp(7px,min(10cqh,7cqw),14px)}
+ .meta{font-size:clamp(7px,min(7cqh,5cqw),10px)}
+ .clock-content{gap:1px}
+}
 </style>
 </head>
 <body>
-<main class="widget" aria-label="Live clock">
+<main class="widget" aria-label="Live clock"><div class="clock-content">
  <div class="dial" id="dial" aria-hidden="true"><div class="dial-inner" id="face"><div class="hand hour" id="hour"></div><div class="hand minute" id="minute"></div><div class="hand second" id="second"></div><div class="hub"></div></div></div>
  <div id="analogReadout" class="clock-time" aria-hidden="true"></div>
  <div class="digital" id="digital" hidden><div class="clock-time" id="digitalTime"></div></div>
  <div class="flip" id="flip" hidden><span class="tile" id="flipHour"></span><span class="colon">:</span><span class="tile" id="flipMinute"></span><span class="colon" id="flipColon2">:</span><span class="tile" id="flipSecond"></span><span class="flip-period" id="flipPeriod"></span></div>
  <div class="meta date" id="date"></div><div class="meta" id="zone"></div>
-</main>
+</div></main>
 <script>
 (function(){
  const params=new URLSearchParams(location.search);
@@ -77,6 +96,23 @@ body[data-seconds="no"] .second{display:none}
  const custom=params.get('accent');
  if(/^#[0-9a-f]{6}$/i.test(custom||''))colors[4]=custom;
  keys.forEach((key,i)=>document.body.style.setProperty(key,colors[i]));
+ const requestedScale=Number(params.get('scale'))||100;
+ const fit=Math.min(100,Math.max(45,requestedScale))/100;
+ document.body.style.setProperty('--clock-scale',fit);
+ const bg=params.get('bg');
+ if(bg==='transparent'||/^#[0-9a-f]{6}$/i.test(bg||'')){
+   document.body.style.setProperty('--widget-bg',bg);
+   const hex=bg==='transparent'?(matchMedia('(prefers-color-scheme: dark)').matches?'#202020':'#ffffff'):bg;
+   const rgb=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));
+   const light=rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722;
+   const dark=light<.32;
+   document.body.style.setProperty('--outer-ink',dark?'#f9fafb':'#263d50');
+   document.body.style.setProperty('--outer-muted',dark?'#e1e6ed':'#40586b');
+   const a=colors[4];
+   function lum(h){const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:Math.pow((x+.055)/1.055,2.4));return v[0]*.2126+v[1]*.7152+v[2]*.0722}
+   const ratio=(Math.max(lum(a),light)+.05)/(Math.min(lum(a),light)+.05);
+   document.body.style.setProperty('--outer-accent',ratio>=3?a:(dark?'#f9fafb':'#263d50'));
+ }
  const seconds=params.get('seconds')!=='0',showDate=params.get('date')!=='0',showZone=params.get('zoneLabel')==='1',format=params.get('format')==='24'?'24':'12';
  document.body.dataset.style=style;document.body.dataset.seconds=seconds?'yes':'no';document.body.dataset.date=showDate?'yes':'no';
  const id=x=>document.getElementById(x);
