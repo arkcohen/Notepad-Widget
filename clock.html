@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Desk Widgets Clock</title>
+<style>
+*{box-sizing:border-box}
+html,body{width:100%;height:100%;margin:0;overflow:hidden}
+body{font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:transparent;--ink:#203c51;--muted:#59758b;--surface:#eaf5ff;--face:#fff;--accent:#3d8bdf;--c2:#62c7e5;--c3:#ffc94a;--c4:#33bd9a}
+.widget{width:100%;height:100%;container-type:size;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:clamp(2px,2vh,13px);padding:clamp(4px,2.5vmin,17px);border-radius:clamp(4px,4vmin,22px);background:var(--surface);overflow:hidden;text-align:center;position:relative}
+.dial{position:relative;flex:none;width:min(70cqh,86cqw);height:min(70cqh,86cqw);max-width:410px;max-height:410px;border-radius:50%;background:conic-gradient(var(--accent) 0deg 90deg,var(--c2) 90deg 180deg,var(--c3) 180deg 270deg,var(--c4) 270deg);padding:0}
+.dial-inner{position:absolute;inset:7%;background:var(--face);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.marker{position:absolute;width:1.7%;height:4%;left:49.15%;top:5%;transform-origin:50% 1125%;border-radius:4px;background:var(--ink);opacity:.38}
+.marker.major{width:2.3%;left:48.85%;height:6%;transform-origin:50% 750%;opacity:.9;background:var(--accent)}
+.numeral{position:absolute;font-size:clamp(8px,min(6cqh,8cqw),34px);font-weight:800;line-height:1;transform:translate(-50%,-50%);color:var(--ink)}
+.hand{position:absolute;left:50%;bottom:50%;transform-origin:center bottom;transform:translateX(-50%) rotate(0deg);border-radius:100px;background:var(--ink)}
+.hour{height:29%;width:4.6%}
+.minute{height:39%;width:3%;background:var(--accent)}
+.second{height:43%;width:1.4%;background:var(--c3)}
+.hub{position:absolute;left:50%;top:50%;width:7%;height:7%;border-radius:50%;transform:translate(-50%,-50%);background:var(--accent);border:2px solid var(--face)}
+body[data-style="classic"] .dial{background:var(--accent)}
+body[data-style="classic"] .dial-inner{inset:4.5%}
+body[data-style="classic"] .numeral{font-size:clamp(7px,min(4.7cqh,6cqw),28px);font-weight:700}
+body[data-style="color"] .numeral:not(.cardinal){display:none}
+body[data-style="classic"] .marker:not(.major){opacity:.55}
+.clock-time{font-size:clamp(13px,min(10cqh,6.8cqw),40px);font-weight:800;line-height:1.05;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+.clock-time .period{font-size:.52em;font-weight:700;letter-spacing:.03em;margin-left:.35em;color:var(--muted)}
+.meta{font-size:clamp(8px,min(5.2cqh,4.6cqw),18px);font-weight:650;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;line-height:1.2}
+.meta:empty{display:none}
+.digital{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(5px,3cqh,15px);width:100%;max-width:1000px}
+.digital .clock-time{font-size:clamp(18px,min(25cqh,15cqw),150px);letter-spacing:-.065em;color:var(--ink)}
+.digital .clock-time .period{font-size:.24em;letter-spacing:0;vertical-align:middle}
+.digital .time-accent{color:var(--accent)}
+.digital .meta{font-size:clamp(10px,min(8cqh,5cqw),27px)}
+.flip{display:flex;align-items:center;justify-content:center;gap:clamp(2px,1.8cqw,14px);width:100%;max-width:1000px;font-variant-numeric:tabular-nums}
+.tile{position:relative;overflow:hidden;color:var(--face);background:var(--ink);padding:0 .13em;line-height:1.25;min-width:1.45em;border-radius:.15em;font-weight:800;font-size:clamp(15px,min(43cqh,20cqw),160px);letter-spacing:-.075em;box-shadow:inset 0 -0.58em 0 rgba(0,0,0,.10)}
+.tile:after{content:"";position:absolute;left:0;right:0;top:50%;height:max(1px,.016em);background:var(--surface);opacity:.8}
+.flip.with-seconds .tile{font-size:clamp(13px,min(38cqh,15cqw),120px)}
+.colon{font-size:clamp(14px,min(28cqh,10cqw),60px);font-weight:800;color:var(--accent)}
+.flip-period{font-size:clamp(8px,min(7cqh,3.8cqw),21px);font-weight:700;color:var(--muted);align-self:flex-end;padding-bottom:5px}
+body[data-style="flip"] .widget{gap:clamp(4px,4cqh,18px)}
+body[data-style="digital"] .widget{background:var(--surface)}
+body[data-style="digital"] .digital{padding:2% 1%}
+body[data-style="digital"] .clock-time{font-family:Arial,Helvetica,sans-serif}
+body[data-date="no"] .date{display:none}
+body[data-seconds="no"] .second{display:none}
+[hidden]{display:none!important}
+@container (max-height:115px){.dial{width:min(74cqh,83cqw);height:min(74cqh,83cqw)} .meta{font-size:9px} .clock-time{font-size:10px}}
+</style>
+</head>
+<body>
+<main class="widget" aria-label="Live clock">
+ <div class="dial" id="dial" aria-hidden="true"><div class="dial-inner" id="face"><div class="hand hour" id="hour"></div><div class="hand minute" id="minute"></div><div class="hand second" id="second"></div><div class="hub"></div></div></div>
+ <div id="analogReadout" class="clock-time" aria-hidden="true"></div>
+ <div class="digital" id="digital" hidden><div class="clock-time" id="digitalTime"></div></div>
+ <div class="flip" id="flip" hidden><span class="tile" id="flipHour"></span><span class="colon">:</span><span class="tile" id="flipMinute"></span><span class="colon" id="flipColon2">:</span><span class="tile" id="flipSecond"></span><span class="flip-period" id="flipPeriod"></span></div>
+ <div class="meta date" id="date"></div><div class="meta" id="zone"></div>
+</main>
+<script>
+(function(){
+ const params=new URLSearchParams(location.search);
+ const palettes={
+  ocean:['#253f59','#58778e','#eaf5ff','#ffffff','#3d8bdf','#5ed0e7','#ffcd51','#27c19c'],
+  sunset:['#6c3439','#995c59','#fff0e4','#fffaf4','#fb7464','#ffb65f','#ffcf5a','#b972b8'],
+  mint:['#214c43','#4e776f','#e8f8ef','#fcfffd','#1d9f91','#68cbd0','#f5c960','#74c774'],
+  lilac:['#43365e','#796d99','#f1edff','#fcfaff','#8162d5','#c58ee7','#ffc86b','#63badb'],
+  butter:['#624a28','#8b7545','#fff6d7','#fffdf4','#e3a331','#f2c852','#f5846d','#79bdb7'],
+  midnight:['#f0f4ff','#b1bfd1','#202c3b','#2b3a4c','#61a9f7','#60d4df','#ffd16e','#8e9cff'],
+  mono:['#292b2e','#666b70','#f1f2f3','#ffffff','#5a636d','#a6b2bc','#e5ad60','#7b8788']
+ };
+ const keys=['--ink','--muted','--surface','--face','--accent','--c2','--c3','--c4'];
+ const style=['color','classic','digital','flip'].includes(params.get('style'))?params.get('style'):'color';
+ const palette=Object.hasOwn(palettes,params.get('palette'))?params.get('palette'):'ocean';
+ const colors=palettes[palette].slice();
+ const custom=params.get('accent');
+ if(/^#[0-9a-f]{6}$/i.test(custom||''))colors[4]=custom;
+ keys.forEach((key,i)=>document.body.style.setProperty(key,colors[i]));
+ const seconds=params.get('seconds')!=='0',showDate=params.get('date')!=='0',showZone=params.get('zoneLabel')==='1',format=params.get('format')==='24'?'24':'12';
+ document.body.dataset.style=style;document.body.dataset.seconds=seconds?'yes':'no';document.body.dataset.date=showDate?'yes':'no';
+ const id=x=>document.getElementById(x);
+ const isDial=style==='color'||style==='classic';
+ id('dial').hidden=!isDial;id('analogReadout').hidden=!isDial;id('digital').hidden=style!=='digital';id('flip').hidden=style!=='flip';
+ id('flip').classList.toggle('with-seconds',seconds);id('flipSecond').hidden=!seconds;id('flipColon2').hidden=!seconds;
+ let tz=params.get('tz')||'local'; if(tz!=='local'){try{new Intl.DateTimeFormat('en-US',{timeZone:tz})}catch(e){tz='local'}}
+ const localeOptions=tz==='local'?{}:{timeZone:tz};
+ const timeFmt=new Intl.DateTimeFormat('en-GB',{...localeOptions,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+ const dateFmt=new Intl.DateTimeFormat('en-US',{...localeOptions,weekday:'short',month:'short',day:'numeric'});
+ const zoneFmt=new Intl.DateTimeFormat('en-US',{...localeOptions,timeZoneName:'short'});
+ for(let i=0;i<60;i++){let mark=document.createElement('i');mark.className='marker'+(i%5===0?' major':'');mark.style.transform='rotate('+(i*6)+'deg)';id('face').prepend(mark);}
+ for(let i=1;i<=12;i++){let num=document.createElement('span');num.className='numeral'+(i%3===0?' cardinal':'');num.textContent=i;const a=(i/12)*Math.PI*2;num.style.left=(50+Math.sin(a)*36)+'%';num.style.top=(50-Math.cos(a)*36)+'%';id('face').prepend(num);}
+ const pad=n=>String(n).padStart(2,'0');
+ function update(){
+  const now=new Date(),parts=Object.fromEntries(timeFmt.formatToParts(now).filter(p=>p.type!=='literal').map(p=>[p.type,p.value]));
+  const h=Number(parts.hour)%24,m=Number(parts.minute),s=Number(parts.second);
+  const displayHour=format==='12'?String(h%12||12):pad(h),period=format==='12'?(h<12?'AM':'PM'):'';
+  const readout=displayHour+':'+pad(m)+(seconds?':'+pad(s):'');
+  id('hour').style.transform='translateX(-50%) rotate('+((h%12)*30+m*.5+s/120)+'deg)';
+  id('minute').style.transform='translateX(-50%) rotate('+(m*6+s*.1)+'deg)';
+  id('second').style.transform='translateX(-50%) rotate('+(s*6)+'deg)';
+  id('analogReadout').textContent=readout+(period?' '+period:'');
+  id('digitalTime').replaceChildren(document.createTextNode(displayHour+':'+pad(m)));
+  if(seconds){let ss=document.createElement('span');ss.className='time-accent';ss.textContent=':'+pad(s);id('digitalTime').append(ss)}
+  if(period){let pm=document.createElement('span');pm.className='period';pm.textContent=period;id('digitalTime').append(pm)}
+  id('flipHour').textContent=displayHour.padStart(2,'0');id('flipMinute').textContent=pad(m);id('flipSecond').textContent=pad(s);id('flipPeriod').textContent=period;
+  id('date').textContent=showDate?dateFmt.format(now):'';
+  id('zone').textContent=showZone?(zoneFmt.formatToParts(now).find(p=>p.type==='timeZoneName')?.value||''):'';
+  document.querySelector('main').setAttribute('aria-label','Clock: '+readout+(period?' '+period:''));
+ }
+ update();setInterval(update,250);
+})();
+</script>
+</body>
+</html>
