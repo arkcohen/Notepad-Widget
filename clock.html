@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>Desk Widgets Clock</title>
-<meta name="widget-version" content="clock-custom-v2">
+<meta name="widget-version" content="clock-custom-v3">
 <style>
 *{box-sizing:border-box}
 html,body{width:100%;height:100%;margin:0;overflow:hidden}
@@ -67,6 +67,16 @@ body[data-style="digital"] .digital .clock-time{font-size:clamp(10px,min(25cqh,1
  .meta{font-size:clamp(7px,min(7cqh,5cqw),10px)}
  .clock-content{gap:1px}
 }
+
+/* Expanded scale fits the largest possible face in the actual embed, rather
+   than scaling the background or clipping parts of the clock. */
+.widget{padding:clamp(2px,calc(2.5vmin * (1 - .8 * var(--fill-progress,0))),17px)}
+.clock-content{gap:clamp(1px,calc(2cqh * (1 - .55 * var(--fill-progress,0))),13px)}
+body[data-style="flip"] .clock-content{gap:clamp(1px,calc(3cqh * (1 - .55 * var(--fill-progress,0))),13px)}
+body[data-style="color"] .dial,body[data-style="classic"] .dial{width:var(--dial-size,min(64cqh,86cqw))!important;height:var(--dial-size,min(64cqh,86cqw))!important;max-width:none;max-height:none;container-type:size}
+.dial .numeral{font-size:clamp(6px,8.5cqh,48px)}
+body[data-style="classic"] .dial .numeral{font-size:clamp(5px,7cqh,40px)}
+@container(max-height:115px){.clock-content{gap:1px}}
 </style>
 </head>
 <body>
@@ -97,8 +107,10 @@ body[data-style="digital"] .digital .clock-time{font-size:clamp(10px,min(25cqh,1
  if(/^#[0-9a-f]{6}$/i.test(custom||''))colors[4]=custom;
  keys.forEach((key,i)=>document.body.style.setProperty(key,colors[i]));
  const requestedScale=Number(params.get('scale'))||100;
- const fit=Math.min(100,Math.max(45,requestedScale))/100;
+ const scale=Math.min(200,Math.max(45,requestedScale));
+ const fit=Math.min(100,scale)/100,fill=Math.max(0,(scale-100)/100);
  document.body.style.setProperty('--clock-scale',fit);
+ document.body.style.setProperty('--fill-progress',fill);
  const bg=params.get('bg');
  if(bg==='transparent'||/^#[0-9a-f]{6}$/i.test(bg||'')){
    document.body.style.setProperty('--widget-bg',bg);
@@ -117,7 +129,7 @@ body[data-style="digital"] .digital .clock-time{font-size:clamp(10px,min(25cqh,1
  document.body.dataset.style=style;document.body.dataset.seconds=seconds?'yes':'no';document.body.dataset.date=showDate?'yes':'no';
  const id=x=>document.getElementById(x);
  const isDial=style==='color'||style==='classic';
- id('dial').hidden=!isDial;id('analogReadout').hidden=!isDial;id('digital').hidden=style!=='digital';id('flip').hidden=style!=='flip';
+ id('dial').hidden=!isDial;id('analogReadout').hidden=!isDial||params.get('readout')==='0';id('digital').hidden=style!=='digital';id('flip').hidden=style!=='flip';
  id('flip').classList.toggle('with-seconds',seconds);id('flipSecond').hidden=!seconds;id('flipColon2').hidden=!seconds;
  let tz=params.get('tz')||'local'; if(tz!=='local'){try{new Intl.DateTimeFormat('en-US',{timeZone:tz})}catch(e){tz='local'}}
  const localeOptions=tz==='local'?{}:{timeZone:tz};
@@ -144,7 +156,50 @@ body[data-style="digital"] .digital .clock-time{font-size:clamp(10px,min(25cqh,1
   id('zone').textContent=showZone?(zoneFmt.formatToParts(now).find(p=>p.type==='timeZoneName')?.value||''):'';
   document.querySelector('main').setAttribute('aria-label','Clock: '+readout+(period?' '+period:''));
  }
- update();setInterval(update,250);
+
+ const content=document.querySelector('.clock-content'),dial=id('dial'),digitalTime=id('digitalTime'),flip=id('flip');
+ let frame=0;
+ function layout(){
+  frame=0;
+  const w=content.clientWidth,h=content.clientHeight;
+  if(!w||!h)return;
+  const gap=parseFloat(getComputedStyle(content).rowGap)||0;
+  const visible=el=>!el.hidden&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().height>0;
+  const extras=[id('date'),id('zone')].filter(visible);
+  const reserved=extras.reduce((sum,el)=>sum+el.offsetHeight,0);
+  if(isDial){
+   const readout=id('analogReadout'),show=visible(readout);
+   const spare=h-reserved-(show?readout.offsetHeight:0)-gap*(extras.length+(show?1:0));
+   const maximum=Math.max(1,Math.min(w,spare));
+   const base=Math.max(1,Math.min(w*.86,h*.64,410,maximum));
+   const desired=base+(maximum-base)*fill;
+   dial.style.setProperty('--dial-size',Math.floor(desired)+'px');
+  }else{
+   const height=Math.max(1,h-reserved-gap*extras.length);
+   if(style==='digital'){
+    let size=Math.max(3,Math.min(230,h*.25*(1+fill),w*(seconds ? .13 : .17)*(1+fill)));
+    digitalTime.style.fontSize=size+'px';
+    const box=digitalTime.getBoundingClientRect();
+    const ratio=Math.min(1,w/Math.max(1,box.width),height/Math.max(1,box.height));
+    digitalTime.style.fontSize=Math.max(2,size*ratio*.99)+'px';
+   }else{
+    const tiles=[...flip.querySelectorAll('.tile')],colons=[...flip.querySelectorAll('.colon')],period=id('flipPeriod');
+    let size=Math.max(3,Math.min(250,h*.38*(1+fill),w*(seconds ? .15 : .20)*(1+fill)));
+    const apply=s=>{tiles.forEach(el=>el.style.fontSize=s+'px');colons.forEach(el=>el.style.fontSize=(s*.55)+'px');period.style.fontSize=(s*.20)+'px'};
+    apply(size);
+    const children=[...flip.children].filter(visible);
+    const fg=parseFloat(getComputedStyle(flip).columnGap)||0;
+    const width=children.reduce((sum,el)=>sum+el.getBoundingClientRect().width,0)+fg*Math.max(0,children.length-1);
+    const maxH=Math.max(1,...children.map(el=>el.getBoundingClientRect().height));
+    const ratio=Math.min(1,(w-fg*Math.max(0,children.length-1))/Math.max(1,width-fg*Math.max(0,children.length-1)),height/maxH);
+    apply(Math.max(2,size*ratio*.98));
+   }
+  }
+ }
+ function requestLayout(){if(!frame)frame=requestAnimationFrame(layout)}
+ update();requestLayout();if(window.ResizeObserver)new ResizeObserver(requestLayout).observe(content);
+ window.addEventListener('resize',requestLayout);
+ setInterval(()=>{update();requestLayout()},250);
 })();
 </script>
 </body>
