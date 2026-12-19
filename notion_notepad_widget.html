@@ -774,7 +774,8 @@ body.quick-dark #paperScrollThumb{background:#8297a7;border-color:#a1b4c3}
 #railActions{display:flex;align-items:center;justify-content:center;gap:3px;flex:none;padding-top:2px;border-top:1px solid var(--quick-border)}
 #railDensity{width:min(24px,calc(var(--tool-w) - 2px));height:var(--menu-size);flex:0 0 auto;border:0;border-radius:5px;background:transparent;color:var(--quick-ink);font:bold 16px/1 Arial,sans-serif;display:grid;place-items:center;padding:0}
 #railDensity:hover{background:var(--quick-hover)}
-#railActions #menuToggle{align-self:center;order:-1}
+#railActions{border-top:0;padding-top:0}
+#railDensity{height:22px}
 body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #railDensity{display:none}
 #quickPop{overscroll-behavior:contain;z-index:54;overflow-x:hidden}
 #quickPop strong{display:block;margin:0 0 5px;font-size:12px}
@@ -784,6 +785,24 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
 #quickPop .qcolor{display:flex;align-items:center;justify-content:center;gap:5px}
 #quickPop .qswatch{display:inline-block;width:13px;height:13px;border:1px solid #8885;border-radius:50%;flex:none}
 #quickPop p{margin:5px 0 8px}
+
+/* Balanced frame matches a 560 × 655 notebook. Notion still owns its iframe. */
+body{max-height:117vw}
+body[data-height-mode="fill"]{max-height:none}
+#stage #page{min-height:max(calc(100% * var(--page-len)),var(--saved-content-height,0px))}
+#scrim{left:var(--quick-w);bottom:auto;height:100%;position:absolute}
+#sidebar{top:var(--quick-top);bottom:calc(var(--quick-foot) + var(--kb));z-index:60;scrollbar-width:thin}
+#sidebar [data-section][hidden]{display:none!important}
+#panelClose{display:block;margin:0 0 7px auto;padding:5px 9px;border:1px solid #ffffff40;background:var(--side-chip);color:white;border-radius:7px;font:600 11px Arial,sans-serif}
+#sidebar #heightMode{width:100%;padding:7px 5px;border-radius:6px;font-size:12px;background:white;color:#16404f}
+#quickRail .flat-icon{width:var(--quick-icon);height:var(--quick-icon);flex:0 0 var(--quick-icon);pointer-events:none}
+#quickRail [data-advanced="draw"].drawing-on{background:var(--quick-hover);box-shadow:inset 0 0 0 1px #e3b326}
+#quickRail [data-advanced="draw"].drawing-on::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#e3b326}
+#quickRail button{position:relative}
+body.sidebar-open #quickRail{z-index:58}
+body[data-rail-label-available="no"] #railActions{display:none}
+body[data-short-rail="yes"][data-tool-labels="no"]{--tool-h:22px;--quick-icon:16px}
+body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top:2px}
 </style>
 </head>
 <body>
@@ -874,26 +893,8 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
      Notion's embed popup. -->
 
 <div id="scrim" aria-hidden="true"></div>
-<aside id="sidebar" aria-label="Notepad menu" hidden>
-<section class="side-section" id="section-menu" data-section="menu" aria-label="Menu">
-    <button class="section-head active" type="button" data-section-btn="menu" aria-expanded="true" aria-controls="section-menu-body" title="Menu — pad title and pads"><svg class="flat-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><span>Menu</span><span class="chev" aria-hidden="true"></span></button>
-    <div class="section-body" id="section-menu-body">
-    <input id="title" type="text" placeholder="Untitled pad" aria-label="Pad title" />
-    <div id="padRow">
-      <select id="padPicker" aria-label="Choose a pad" hidden></select>
-      <button id="newPad" class="menu-btn" type="button" hidden title="Start a new pad">
-        <span class="tile t-green"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">New pad</span>
-      </button>
-    </div>
-    <div id="sideFoot">
-      <span id="status" role="status">Ready</span>
-      <span id="count">0 words</span>
-      <span id="surfaceLabel"></span>
-      <span id="padLabel"></span>
-    </div>
-    <p class="side-hint">Pick a section — Style, Write, Draw, or Pad — to open its controls. The Menu button on the lower left closes this panel.</p>
-  </div>
-</section>
+<aside id="sidebar" aria-label="Notepad tools" hidden><button type="button" id="panelClose" aria-label="Close tool panel" title="Close tool panel">Close ×</button>
+
 
   <!-- Style: everyday formatting first -->
   <section class="side-section" id="section-style" data-section="style" aria-label="Style">
@@ -1014,6 +1015,20 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
   <section class="side-section" id="section-pad" data-section="pad" aria-label="Pad">
     <button class="section-head" type="button" data-section-btn="pad" aria-expanded="false" aria-controls="section-pad-body" title="Pad — widget fill, zoom, backup and export"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span><span class="chev" aria-hidden="true"></span></button>
     <div class="section-body" id="section-pad-body" hidden>
+    <input id="title" type="text" placeholder="Untitled pad" aria-label="Pad title" />
+    <div id="padRow">
+      <select id="padPicker" aria-label="Choose a pad" hidden></select>
+      <button id="newPad" class="menu-btn" type="button" hidden title="Start a new pad">
+        <span class="tile t-green"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="lbl">New pad</span>
+      </button>
+    </div>
+    <div id="sideFoot">
+      <span id="status" role="status">Ready</span>
+      <span id="count">0 words</span>
+      <span id="surfaceLabel"></span>
+      <span id="padLabel"></span>
+    </div>
+    <div class="size-head"><p class="sec-label">Visible notebook height</p></div><select id="heightMode" aria-label="Visible notebook height"><option value="balanced">Balanced (default)</option><option value="fill">Fill entire embed</option></select>
       <div class="size-head"><p class="sec-label">Widget scale</p><p id="widgetScaleLabel">Auto</p></div>
       <input id="widgetScale" type="range" min="70" max="125" step="5" value="100" aria-label="Scale the entire widget" />
       <button id="fitWidget" type="button">Reset to auto-fit</button>
@@ -1027,7 +1042,7 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
         <p id="lengthLabel">100%</p>
       </div>
       <input id="lengthRange" type="range" min="60" max="250" step="5" value="100" aria-label="Page length percent of the Notion block" />
-      <p class="side-hint">At 100% the paper fills the Notion block. At 200% it has twice the writing space, accessible with the right scrollbar. Drag the block in Notion to resize the visible frame.</p>
+      <p class="side-hint">Default paper length is 135%, with more room as you type. Choose a longer or shorter page here. Notion controls the outer embed size.</p>
       <p class="sec-label">Text zoom</p>
       <div id="zoomRow">
         <button id="zoomOut" type="button" title="Zoom text out">−</button>
@@ -1076,11 +1091,15 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
 <button type="button" data-quick="undo" title="Undo" aria-label="Undo"><img alt="" src="data:image/webp;base64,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"><span>Undo</span></button>
 <button type="button" data-quick="clear" aria-expanded="false" aria-controls="quickPop" title="Clear" aria-label="Clear"><img alt="" src="data:image/webp;base64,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"><span>Clear</span></button>
 </div>
+<div class="quick-group" role="group" aria-label="Advanced tools">
+<button type="button" data-quick="style" data-advanced="style" title="Style" aria-label="Style" aria-expanded="false" aria-controls="section-style-body"><svg class="flat-icon" aria-hidden="true"><use href="#icon-style"></use></svg><span>Style</span></button>
+<button type="button" data-quick="write" data-advanced="write" title="Write" aria-label="Write" aria-expanded="false" aria-controls="section-write-body"><svg class="flat-icon" aria-hidden="true"><use href="#icon-write"></use></svg><span>Write</span></button>
+<button type="button" data-quick="draw" data-advanced="draw" title="Draw" aria-label="Draw" aria-expanded="false" aria-controls="section-draw-body"><svg class="flat-icon" aria-hidden="true"><use href="#icon-draw"></use></svg><span>Draw</span></button>
+<button type="button" data-quick="pad" data-advanced="pad" title="Pad" aria-label="Pad" aria-expanded="false" aria-controls="section-pad-body"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span></button>
+</div>
 </nav>
 <div id="railActions"><button id="railDensity" type="button" aria-pressed="false" aria-label="Show tool labels" title="Show tool labels"><span aria-hidden="true">»</span></button>
-<button id="menuToggle" type="button" aria-expanded="false" aria-controls="sidebar" aria-label="Open menu" title="Open menu">
-  <svg class="flat-icon toggle-open-icon" aria-hidden="true"><use href="#icon-menu"></use></svg><svg class="flat-icon toggle-close-icon" aria-hidden="true"><use href="#icon-close"></use></svg><span class="toggle-label">Menu</span>
-</button></div>
+</div>
 </aside>
 <div id="quickPop" role="dialog" aria-label="Notebook tool options" hidden></div>
 <footer id="quickFoot"><span id="quickCount"></span><a href="https://www.flaticon.com/" target="_blank" rel="noopener noreferrer">Flaticon icons</a></footer>
@@ -1152,7 +1171,7 @@ var currentStroke = null;
 var activePointerId = null;
 
 var els = {};
-["menuToggle","sidebar","scrim","drawBtn","toast",
+["panelClose","sidebar","scrim","drawBtn","toast",
  "padPicker","newPad","title","addSticky","tools","status",
  "zoomOut","zoomIn","zoomLabel","backup","exportAll","restoreBtn","restoreFile",
  "deletePad","editor","page","stickies","sizeRange","sizeLabel","lengthRange","lengthLabel",
@@ -1194,7 +1213,7 @@ function loadPad(id){
 function blankPad(id){
   return {
     title: prettyName(id), html: "", surface: startSurface || "spiral",
-    stickies: [], drawing: [], zoom: 1, pageSize: 100, pageLength: 200, widgetFill: true, widgetFillV4: true, widgetScrollV5: true, updatedAt: Date.now()
+    stickies: [], drawing: [], zoom: 1, pageSize: 100, pageLength: 135, widgetFill: true, widgetFillV4: true, widgetScrollV5: true, widgetHeightV7: true, updatedAt: Date.now()
   };
 }
 function ensurePad(id){
@@ -1462,16 +1481,22 @@ function openPad(id){
      reset to fill the Notion block; after that, whatever the
      sliders are set to is kept as chosen */
   var migrated = pad.widgetFillV4 !== true;
-  if (migrated) { pad.pageSize = 100; pad.pageLength = 200; pad.zoom = 1; }
+  if (migrated) { pad.pageSize = 100; pad.pageLength = 135; pad.zoom = 1; }
   /* Extra paper by default, without stretching existing drawings. Keep custom
      page lengths and all saved content; only expand the old 100% default. */
   var scrollMigrated=pad.widgetScrollV5!==true;
-  if(scrollMigrated && (!pad.drawing || !pad.drawing.length) && (!pad.pageLength || pad.pageLength===100)) pad.pageLength=200;
+  if(scrollMigrated && (!pad.drawing || !pad.drawing.length) && (!pad.pageLength || pad.pageLength===100)) pad.pageLength=135;
+  var heightMigrated=pad.widgetHeightV7!==true;
+  if(heightMigrated && pad.pageLength===200 && !(pad.drawing||[]).length && !(pad.stickies||[]).length)pad.pageLength=135;
+  var floor=0;
+  (Array.isArray(pad.stickies)?pad.stickies:[]).forEach(function(s){floor=Math.max(floor,(Number(s.y)||0)+(Number(s.h)||150)+24);});
+  (Array.isArray(pad.drawing)?pad.drawing:[]).forEach(function(s){(s.points||[]).forEach(function(p){floor=Math.max(floor,(Number(p[1])||0)+64);});});
+  els.page.style.setProperty('--saved-content-height',Math.min(100000,Math.max(0,floor))+'px');
   document.getElementById('stage').scrollTop=0;
   applySurface(pad.surface);
   applyZoom(typeof pad.zoom === "number" ? pad.zoom : 1);
   applyPageSize(typeof pad.pageSize === "number" ? pad.pageSize : 100);
-  applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 200);
+  applyPageLength(typeof pad.pageLength === "number" ? pad.pageLength : 135);
   renderStickies(pad.stickies);
   strokes = validStrokes(pad.drawing);
   currentStroke = null;
@@ -1485,7 +1510,7 @@ function openPad(id){
   refreshPicker();
   updateCount();
   setStatus(storageIsReal ? "Saved" : "Saving blocked in this browser", storageIsReal ? "ok" : "err");
-  if (migrated || scrollMigrated) saveNow(); /* persist layout without changing notes */
+  if (migrated || scrollMigrated || heightMigrated) saveNow(); /* persist layout without changing notes */
 }
 function saveNow(){
   if (!currentId) return;
@@ -1498,7 +1523,7 @@ function saveNow(){
     zoom: zoom,
     pageSize: pageSize,
     pageLength: pageLength,
-    widgetFill: true, widgetFillV4: true, widgetScrollV5: true,
+    widgetFill: true, widgetFillV4: true, widgetScrollV5: true, widgetHeightV7: true,
     updatedAt: Date.now()
   }));
   if (!storageIsReal) {
@@ -1621,12 +1646,13 @@ els.zoomLabel.addEventListener("click", function(){ applyZoom(1); queueSave(); }
    and on the Draw head) so the whole page can be drawn on. The
    expanded section is remembered while the panel is closed, so
    reopening lands back where you were. */
-var currentSection = "menu";
+var currentSection = null;
 function openSection(name){
   currentSection = name;
   document.querySelectorAll("[data-section]").forEach(function(el){
     var body = el.querySelector(".section-body");
-    if (body) body.hidden = el.getAttribute("data-section") !== name;
+    var on=el.getAttribute("data-section") === name;
+    el.hidden=!on;if (body) body.hidden=!on;
   });
   document.querySelectorAll("[data-section-btn]").forEach(function(btn){
     var on = btn.getAttribute("data-section-btn") === name;
@@ -1637,48 +1663,29 @@ function openSection(name){
   /* the visible page area just changed: keep ink in place */
   requestDrawResize();
 }
-var panelHideTimer = null;
-function openPanel(){
-  clearTimeout(panelHideTimer);
-  els.sidebar.hidden = false;
-  void els.sidebar.offsetWidth; /* start the slide-in from off-canvas */
+function syncPanelButtons(){
+  var on=document.body.classList.contains("sidebar-open");
+  document.querySelectorAll("[data-advanced]").forEach(function(b){b.setAttribute("aria-expanded",String(on&&b.dataset.advanced===currentSection));});
+}
+function openPanel(name){
+  if(name==="draw"){if(!drawMode)setDrawMode(true);}
+  else if(drawMode)setDrawMode(false);
+  openSection(name);
+  els.sidebar.hidden=false;
   document.body.classList.add("sidebar-open");
-  els.menuToggle.setAttribute("aria-expanded", "true");
-  els.menuToggle.setAttribute("aria-label", "Close menu");
-  els.menuToggle.title = "Close menu";
-  requestDrawResize();
+  els.sidebar.scrollTop=0;syncPanelButtons();requestDrawResize();
 }
 function closePanel(){
   if (!document.body.classList.contains("sidebar-open")) return;
   document.body.classList.remove("sidebar-open");
-  /* once it has slid away, hide it outright so its controls are
-     out of the tab order and nothing of it shows at the edge */
-  clearTimeout(panelHideTimer);
-  panelHideTimer = setTimeout(function(){
-    if (!document.body.classList.contains("sidebar-open")) els.sidebar.hidden = true;
-  }, 280);
-  els.menuToggle.setAttribute("aria-expanded", "false");
-  els.menuToggle.setAttribute("aria-label", "Open menu");
-  els.menuToggle.title = "Open menu";
-  requestDrawResize();
-}
-function togglePanel(){
-  if (document.body.classList.contains("sidebar-open")) closePanel();
-  else openPanel();
+  els.sidebar.hidden=true;syncPanelButtons();refreshDrawUI();requestDrawResize();
 }
 function toggleSection(name){
-  if (currentSection === name) { openSection(null); return; }
-  if (name === "draw") {
-    openSection("draw");
-    if (!drawMode) setDrawMode(true);
-  } else {
-    if (drawMode) setDrawMode(false);
-    openSection(name);
-  }
+  if(document.body.classList.contains("sidebar-open")&&currentSection===name){closePanel();return;}
+  openPanel(name);
 }
-/* keep the text selection while reaching for the panel */
-els.menuToggle.addEventListener("mousedown", function(e){ e.preventDefault(); });
-els.menuToggle.addEventListener("click", togglePanel);
+els.panelClose.addEventListener("mousedown",function(e){e.preventDefault();});
+els.panelClose.addEventListener("click",closePanel);
 document.querySelectorAll("[data-section-btn]").forEach(function(btn){
   btn.addEventListener("mousedown", function(e){ e.preventDefault(); });
   btn.addEventListener("click", function(){
@@ -2088,6 +2095,7 @@ function refreshDrawUI(){
   els.drawToggle.setAttribute("aria-pressed", String(drawMode));
   els.drawToggleLabel.textContent = drawMode ? "Done drawing" : "Draw with finger";
   els.drawBtn.classList.toggle("drawing-on", drawMode && currentSection !== "draw");
+  var quickDraw=document.querySelector('[data-advanced="draw"]');if(quickDraw)quickDraw.classList.toggle('drawing-on',drawMode);
 }
 function setDrawMode(on){
   drawMode = !!on;
@@ -2523,6 +2531,8 @@ window.addEventListener("beforeunload", saveNow);
     var a=b.dataset.quick;
     if(popAnchor===b&&!pop.hidden){close();return;}
     close();
+    if(b.dataset.advanced){toggleSection(b.dataset.advanced);return;}
+    closePanel();
     if(a!=='mode'&&drawMode)setDrawMode(false);
     switch(a){
     case 'theme':
@@ -2565,6 +2575,10 @@ window.addEventListener("beforeunload", saveNow);
   var scaleInput=document.getElementById('widgetScale'),scaleLabel=document.getElementById('widgetScaleLabel');
   var manualScale=100;
   var densityPref=read(PREFIX+'quick-density-v6')||'auto';
+  var heightMode=document.getElementById('heightMode');
+  heightMode.value=read(PREFIX+'height-mode-v7')==='fill'?'fill':'balanced';
+  document.body.dataset.heightMode=heightMode.value;
+  heightMode.addEventListener('change',function(){document.body.dataset.heightMode=heightMode.value;store(PREFIX+'height-mode-v7',heightMode.value);fitFrame();});
   density.addEventListener('mousedown',function(e){e.preventDefault();});
   density.addEventListener('click',function(){
     densityPref=document.body.dataset.toolLabels==='yes'?'compact':'expanded';
@@ -2579,9 +2593,10 @@ window.addEventListener("beforeunload", saveNow);
     var row=Math.max(24,30*ui),menu=Math.max(24,33*ui);
     var narrow=w<210;
     var columns=narrow?1:2;
-    var fullHeight=5*(Math.max(37,43*ui)+1)+menu+30;
+    var fullHeight=7*(Math.max(37,43*ui)+1)+menu+34;
     var labels=!narrow&&w>=260&&(densityPref==='expanded'||(densityPref==='auto'&&h>=fullHeight));
     document.body.dataset.railNarrow=narrow?'yes':'no';
+    document.body.dataset.shortRail=h<235&&!narrow?'yes':'no';
     document.body.dataset.railLabelAvailable=w>=260?'yes':'no';
     density.setAttribute('aria-pressed',String(!labels));
     density.setAttribute('aria-label',labels?'Use compact toolbar':'Show tool labels');
@@ -2597,7 +2612,7 @@ window.addEventListener("beforeunload", saveNow);
   scaleInput.addEventListener('input',function(){manualScale=Number(scaleInput.value);store(PREFIX+'widget-scale-v4',String(manualScale));fitFrame();});
   document.getElementById('fitWidget').addEventListener('click',function(){
     manualScale=100;store(PREFIX+'widget-scale-v4','100');
-    applyPageSize(100);applyPageLength(200);applyZoom(1);fitFrame();queueSave();
+    applyPageSize(100);applyPageLength(135);applyZoom(1);fitFrame();queueSave();
   });
   window.addEventListener('resize',fitFrame);
   if(window.ResizeObserver)new ResizeObserver(fitFrame).observe(document.body);
