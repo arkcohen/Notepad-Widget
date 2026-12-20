@@ -771,11 +771,12 @@ body.quick-dark #paperScrollThumb{background:#8297a7;border-color:#a1b4c3}
 #quickRail button span:not(.quick-sticky-icon){max-width:100%;overflow-wrap:normal;line-height:1.1}
 #quickRail button[aria-pressed="true"],#quickRail button[aria-expanded="true"]{background:var(--quick-hover);box-shadow:inset 0 0 0 1px #76a8d1}
 #quickRail button:focus-visible,#railDensity:focus-visible{outline:2px solid #268dc3;outline-offset:-2px}
-#railActions{display:flex;align-items:center;justify-content:center;gap:3px;flex:none;padding-top:2px;border-top:1px solid var(--quick-border)}
-#railDensity{width:min(24px,calc(var(--tool-w) - 2px));height:var(--menu-size);flex:0 0 auto;border:0;border-radius:5px;background:transparent;color:var(--quick-ink);font:bold 16px/1 Arial,sans-serif;display:grid;place-items:center;padding:0}
-#railDensity:hover{background:var(--quick-hover)}
-#railActions{border-top:0;padding-top:0}
-#railDensity{height:22px}
+#railActions{display:flex;align-items:center;justify-content:center;flex:none;padding:4px 2px 2px;border-top:1px solid var(--quick-border)}
+/* Large bottom-left touch target; preserve the compact/expanded rail behavior. */
+#railDensity{width:100%;height:max(44px,var(--menu-size));flex:0 0 auto;border:1px solid var(--quick-border);border-radius:7px;background:var(--quick-hover);color:var(--quick-ink);font:bold 25px/1 Arial,sans-serif;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation}
+#railDensity:hover,#railDensity:focus-visible{border-color:#268dc3;background:var(--quick-hover)}
+#railDensity:active{box-shadow:inset 0 0 0 2px #268dc3}
+#railDensity span{pointer-events:none}
 body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #railDensity{display:none}
 #quickPop{overscroll-behavior:contain;z-index:54;overflow-x:hidden}
 #quickPop strong{display:block;margin:0 0 5px;font-size:12px}
@@ -786,15 +787,15 @@ body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #
 #quickPop .qswatch{display:inline-block;width:13px;height:13px;border:1px solid #8885;border-radius:50%;flex:none}
 #quickPop p{margin:5px 0 8px}
 
-/* Balanced frame matches a 560 × 655 notebook. Notion still owns its iframe. */
-body{max-height:117vw}
-body[data-height-mode="fill"]{max-height:none}
-#stage #page{min-height:max(calc(100% * var(--page-len)),var(--saved-content-height,0px))}
+/* The embed controls the viewport height: never cap it by its width.
+   Keep the lined paper visible all the way to the footer, even if a
+   shorter page-length preference was saved before this update. */
+body{height:100%;max-height:none}
+#stage #page{min-height:max(100%,calc(100% * var(--page-len)),var(--saved-content-height,0px))}
 #scrim{left:var(--quick-w);bottom:auto;height:100%;position:absolute}
 #sidebar{top:var(--quick-top);bottom:calc(var(--quick-foot) + var(--kb));z-index:60;scrollbar-width:thin}
 #sidebar [data-section][hidden]{display:none!important}
 #panelClose{display:block;margin:0 0 7px auto;padding:5px 9px;border:1px solid #ffffff40;background:var(--side-chip);color:white;border-radius:7px;font:600 11px Arial,sans-serif}
-#sidebar #heightMode{width:100%;padding:7px 5px;border-radius:6px;font-size:12px;background:white;color:#16404f}
 #quickRail .flat-icon{width:var(--quick-icon);height:var(--quick-icon);flex:0 0 var(--quick-icon);pointer-events:none}
 #quickRail [data-advanced="draw"].drawing-on{background:var(--quick-hover);box-shadow:inset 0 0 0 1px #e3b326}
 #quickRail [data-advanced="draw"].drawing-on::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#e3b326}
@@ -1028,7 +1029,6 @@ body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top
       <span id="surfaceLabel"></span>
       <span id="padLabel"></span>
     </div>
-    <div class="size-head"><p class="sec-label">Visible notebook height</p></div><select id="heightMode" aria-label="Visible notebook height"><option value="balanced">Balanced (default)</option><option value="fill">Fill entire embed</option></select>
       <div class="size-head"><p class="sec-label">Widget scale</p><p id="widgetScaleLabel">Auto</p></div>
       <input id="widgetScale" type="range" min="70" max="125" step="5" value="100" aria-label="Scale the entire widget" />
       <button id="fitWidget" type="button">Reset to auto-fit</button>
@@ -2591,16 +2591,12 @@ window.addEventListener("beforeunload", saveNow);
   var scaleInput=document.getElementById('widgetScale'),scaleLabel=document.getElementById('widgetScaleLabel');
   var manualScale=100;
   var densityPref='auto';
-  var heightMode=document.getElementById('heightMode');
   function loadLayoutPrefs(){
     dark=readPadPref('quick-dark','0')==='1';
     densityPref=readPadPref('quick-density-v6','auto')||'auto';
-    heightMode.value=readPadPref('height-mode-v7','balanced')==='fill'?'fill':'balanced';
-    document.body.dataset.heightMode=heightMode.value;
     manualScale=Math.min(125,Math.max(70,Number(readPadPref('widget-scale-v4','100'))||100));
     chrome();fitFrame();
   }
-  heightMode.addEventListener('change',function(){document.body.dataset.heightMode=heightMode.value;writePadPref('height-mode-v7',heightMode.value);fitFrame();});
   density.addEventListener('mousedown',function(e){e.preventDefault();});
   density.addEventListener('click',function(){
     densityPref=document.body.dataset.toolLabels==='yes'?'compact':'expanded';
@@ -2611,7 +2607,7 @@ window.addEventListener("beforeunload", saveNow);
     if(w<=0||h<=0)return;
     var auto=Math.min(1.10,Math.max(.68,Math.min(w/500,h/300)));
     var ui=Math.max(.58,Math.min(1.35,auto*manualScale/100));
-    var row=Math.max(24,30*ui),menu=Math.max(24,33*ui);
+    var row=Math.max(24,30*ui),menu=Math.max(44,33*ui);
     var narrow=w<210;
     var columns=narrow?1:2;
     var fullHeight=7*(Math.max(37,43*ui)+1)+menu+34;
