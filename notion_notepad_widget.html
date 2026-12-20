@@ -1146,7 +1146,8 @@ var storage = (function(){
     return localStorage;
   } catch (e) { return memory(); }
 })();
-var storageIsReal = storage === window.localStorage;
+var storageIsReal = false;
+try { storageIsReal = storage === window.localStorage; } catch(e) {}
 
 var params = new URLSearchParams(location.search);
 var pinnedId = slugify(params.get("pad") || "");
@@ -1184,7 +1185,9 @@ function slugify(s){
   return String(s).toLowerCase().trim()
     .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
 }
+function generatedPad(id){ return /^np-[0-9a-f]{32}$/.test(id); }
 function prettyName(id){
+  if (generatedPad(id)) return "Notes";
   if (!id) return "Untitled pad";
   return id.split("-").map(function(w){
     return w ? w.charAt(0).toUpperCase() + w.slice(1) : w;
@@ -1504,7 +1507,7 @@ function openPad(id){
   requestDrawResize();
   document.title = pad.title || "Notepad";
   els.padLabel.textContent = "pad: " + id;
-  store(LAST_KEY, id);
+  if (!pinnedId) store(LAST_KEY, id);
   disarm(els.deletePad, "Delete pad");
   disarm(els.clearBtn, "Clear page");
   refreshPicker();
@@ -1572,7 +1575,7 @@ if (pinnedId) {
   els.deletePad.hidden = false;
   var last = slugify(read(LAST_KEY) || "");
   var ids = loadIndex();
-  openPad(last && ids.indexOf(last) !== -1 ? last : (ids[0] || "notes"));
+  openPad(last && ids.indexOf(last) !== -1 ? last : (ids.filter(function(id){ return !generatedPad(id); })[0] || "notes"));
 }
 
 els.title.addEventListener("input", queueSave);
@@ -2445,7 +2448,7 @@ window.addEventListener("storage", function(e){
   if (active === els.editor || active === els.title ||
       (active && active.classList && active.classList.contains("sticky-text"))) return;
   openPad(currentId);
-  setStatus("Updated from another pad", "ok");
+  setStatus("Updated in another window", "ok");
 });
 
 window.addEventListener("beforeunload", saveNow);
@@ -2457,7 +2460,20 @@ window.addEventListener("beforeunload", saveNow);
       count=document.getElementById('quickCount'), mode=rail.querySelector('[data-quick="mode"]'), bold=rail.querySelector('[data-quick="bold"]'), density=document.getElementById('railDensity');
   var fonts=['Arial, sans-serif','Georgia, serif','ui-monospace, monospace','cursive'];
   var sizes=[12,14,17,20], colors=['#172033','#2563eb','#dc2626','#16a34a','#9333ea','#ea580c'];
-  var prefs={font:0,size:14,color:0}, dark=read(PREFIX+'quick-dark')==='1';
+  var prefs={font:0,size:14,color:0}, dark=false;
+  // Each URL has its own layout and appearance. Preserve legacy settings
+  // for existing notebooks on first visit, but start generated notebooks fresh.
+  function padPrefKey(key){return PREFIX+'prefs:'+currentId+':'+key;}
+  function readPadPref(key,defaultValue){
+    var value=read(padPrefKey(key));
+    if(value===null){
+      value=generatedPad(currentId)?null:read(PREFIX+key);
+      if(value===null)value=defaultValue;
+      store(padPrefKey(key),value);
+    }
+    return value;
+  }
+  function writePadPref(key,value){store(padPrefKey(key),value);}
   function sync(){
     if(document.activeElement!==title)title.value=els.title.value;
     status.textContent=els.status.textContent;
@@ -2516,7 +2532,7 @@ window.addEventListener("beforeunload", saveNow);
   refreshToolStates=function(){baseToolStates();syncBold();};
   pop.addEventListener('mousedown',function(e){if(e.target.closest('button'))e.preventDefault();});
   rail.addEventListener('scroll',positionPop,{passive:true});
-  var baseOpen=openPad;openPad=function(id){baseOpen(id);savedRange=null;loadPrefs();close();};
+  var baseOpen=openPad;openPad=function(id){baseOpen(id);savedRange=null;loadPrefs();loadLayoutPrefs();close();};
   var baseZoom=applyZoom;applyZoom=function(z){baseZoom(z);baseline();};
   var baseSurface=applySurface;applySurface=function(surface){baseSurface(surface);baseline();};
   new MutationObserver(sync).observe(els.status,{childList:true,subtree:true,characterData:true});
@@ -2564,7 +2580,7 @@ window.addEventListener("beforeunload", saveNow);
     case 'clear':
       show('<strong>Clear this page?</strong><p>This removes notes, sticky notes and drawings from this pad.</p><button type="button" id="qClear" style="color:#d33">Clear all</button> <button type="button" data-close>Cancel</button>',b);
       document.getElementById('qClear').onclick=function(){els.editor.innerHTML='';savedRange=null;renderStickies([]);strokes=[];currentStroke=null;redrawDrawing();updateCount();queueSave();close();};break;
-    case 'mode':dark=!dark;chrome();store(PREFIX+'quick-dark',dark?'1':'0');break;
+    case 'mode':dark=!dark;chrome();writePadPref('quick-dark',dark?'1':'0');break;
     }
   });
   document.addEventListener('click',function(e){if(!pop.hidden&&!pop.contains(e.target)&&!rail.contains(e.target))close();});
@@ -2574,17 +2590,22 @@ window.addEventListener("beforeunload", saveNow);
   // the editor in native layout so text input, wrapping and selection work.
   var scaleInput=document.getElementById('widgetScale'),scaleLabel=document.getElementById('widgetScaleLabel');
   var manualScale=100;
-  var densityPref=read(PREFIX+'quick-density-v6')||'auto';
+  var densityPref='auto';
   var heightMode=document.getElementById('heightMode');
-  heightMode.value=read(PREFIX+'height-mode-v7')==='fill'?'fill':'balanced';
-  document.body.dataset.heightMode=heightMode.value;
-  heightMode.addEventListener('change',function(){document.body.dataset.heightMode=heightMode.value;store(PREFIX+'height-mode-v7',heightMode.value);fitFrame();});
+  function loadLayoutPrefs(){
+    dark=readPadPref('quick-dark','0')==='1';
+    densityPref=readPadPref('quick-density-v6','auto')||'auto';
+    heightMode.value=readPadPref('height-mode-v7','balanced')==='fill'?'fill':'balanced';
+    document.body.dataset.heightMode=heightMode.value;
+    manualScale=Math.min(125,Math.max(70,Number(readPadPref('widget-scale-v4','100'))||100));
+    chrome();fitFrame();
+  }
+  heightMode.addEventListener('change',function(){document.body.dataset.heightMode=heightMode.value;writePadPref('height-mode-v7',heightMode.value);fitFrame();});
   density.addEventListener('mousedown',function(e){e.preventDefault();});
   density.addEventListener('click',function(){
     densityPref=document.body.dataset.toolLabels==='yes'?'compact':'expanded';
-    store(PREFIX+'quick-density-v6',densityPref);close();fitFrame();
+    writePadPref('quick-density-v6',densityPref);close();fitFrame();
   });
-  try{manualScale=Math.min(125,Math.max(70,Number(read(PREFIX+'widget-scale-v4'))||100));}catch(e){}
   function fitFrame(){
     var w=document.documentElement.clientWidth,h=document.body.clientHeight-parseFloat(getComputedStyle(document.body).paddingBottom||0);
     if(w<=0||h<=0)return;
@@ -2609,14 +2630,14 @@ window.addEventListener("beforeunload", saveNow);
     scaleLabel.textContent=manualScale===100?'Auto':manualScale+'%';
     baseline();requestDrawResize();positionPop();
   }
-  scaleInput.addEventListener('input',function(){manualScale=Number(scaleInput.value);store(PREFIX+'widget-scale-v4',String(manualScale));fitFrame();});
+  scaleInput.addEventListener('input',function(){manualScale=Number(scaleInput.value);writePadPref('widget-scale-v4',String(manualScale));fitFrame();});
   document.getElementById('fitWidget').addEventListener('click',function(){
-    manualScale=100;store(PREFIX+'widget-scale-v4','100');
+    manualScale=100;writePadPref('widget-scale-v4','100');
     applyPageSize(100);applyPageLength(135);applyZoom(1);fitFrame();queueSave();
   });
   window.addEventListener('resize',fitFrame);
   if(window.ResizeObserver)new ResizeObserver(fitFrame).observe(document.body);
-  chrome();loadPrefs();fitFrame();syncBold();
+  loadPrefs();loadLayoutPrefs();syncBold();
 })();
 
 
