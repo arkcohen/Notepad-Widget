@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="A customizable, independently saved task list for Notion.">
+<title>Desk Widgets · Task List</title>
+<style>
+:root{color-scheme:light;--header:#203c62;--headerInk:#fff;--surface:#fff;--ink:#233547;--muted:#617485;--accent:#3075b8;--accentInk:#fff;--line:#d8e0e8;--field:#f2f6fa;--soft:#e5edf4;--unit:1}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font:calc(15px * var(--unit))/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;background:var(--surface);color:var(--ink)}button,input{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+.widget{height:100%;width:100%;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--surface)}
+.header{background:var(--header);color:var(--headerInk);padding:calc(12px * var(--unit)) calc(15px * var(--unit));display:flex;flex-direction:column;gap:7px;flex:none}
+.heading{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}.title{font-size:calc(19px * var(--unit));font-weight:800;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.025em}.progress-label{font-size:calc(12px * var(--unit));font-weight:650;white-space:nowrap;opacity:.9}.meter{height:4px;border-radius:3px;background:rgba(255,255,255,.3);overflow:hidden}.meter span{display:block;height:100%;width:0%;background:var(--headerInk);transition:width .16s}
+.entry{margin:0;padding:calc(12px * var(--unit)) calc(12px * var(--unit)) calc(7px * var(--unit));display:flex;gap:7px;flex:none}.entry input{border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);padding:8px 10px;min-width:0;width:100%;font-size:max(16px,calc(14px * var(--unit)));line-height:1.25}.entry input::placeholder{color:var(--muted)}.add{background:var(--accent);color:var(--accentInk);border:0;border-radius:8px;padding:7px 13px;font-weight:750;white-space:nowrap;min-height:38px;flex:none}
+.tabs{display:flex;gap:3px;padding:0 12px 6px;flex:none}.tab{background:transparent;border:0;border-radius:6px;color:var(--muted);font-size:calc(12px * var(--unit));font-weight:700;min-height:28px;padding:3px 8px}.tab[aria-pressed=true]{background:var(--soft);color:var(--ink)}
+.list{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-gutter:stable;padding:0 10px 6px 12px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--muted) var(--field);-webkit-overflow-scrolling:touch}.list::-webkit-scrollbar{width:7px}.list::-webkit-scrollbar-thumb{background:var(--muted);border-radius:5px}.list::-webkit-scrollbar-track{background:var(--field)}ul{list-style:none;margin:0;padding:0}.row{display:flex;align-items:center;gap:9px;border-bottom:1px solid var(--line);min-height:calc(41px * var(--unit));padding:5px 0}.check{appearance:none;width:21px;height:21px;flex:none;border:2px solid var(--muted);border-radius:6px;background:var(--surface);margin:0;cursor:pointer;display:grid;place-content:center}.check:checked{background:var(--accent);border-color:var(--accent)}.check:checked::after{content:"";width:6px;height:10px;border:solid var(--accentInk);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}.task-text{flex:1;min-width:0;overflow-wrap:anywhere;line-height:1.35;padding:3px 0;cursor:pointer}.done .task-text{text-decoration:line-through;color:var(--muted)}.remove{border:0;background:none;color:var(--muted);font-size:21px;font-weight:500;line-height:1;width:30px;height:32px;flex:none;border-radius:5px}.remove:hover{background:var(--soft);color:var(--ink)}.empty{color:var(--muted);text-align:center;margin:18px 7px;font-size:calc(14px * var(--unit))}.edit{width:100%;min-width:0;flex:1;font-size:max(16px,calc(14px * var(--unit)));border:1px solid var(--accent);border-radius:5px;background:var(--field);padding:6px}
+.footer{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:7px 12px;color:var(--muted);border-top:1px solid var(--line);background:var(--field);font-size:calc(11px * var(--unit));flex:none;white-space:nowrap}.footer #saveStatus{white-space:normal;overflow-wrap:anywhere;text-align:right}.footer #saveStatus.error{font-weight:700;color:var(--ink)}
+@media(max-width:260px){.header{padding:9px 10px}.title{font-size:calc(16px * var(--unit))}.entry{padding:8px 8px 4px;gap:5px}.add{padding-inline:8px}.tabs{padding-inline:8px}.list{padding-left:8px}.footer{padding-inline:8px}}
+@media(max-height:190px){.header{padding-block:7px;gap:4px}.entry{padding-block:6px 3px}.tabs{padding-bottom:3px}.footer{padding-block:3px}}
+@media(prefers-reduced-motion:reduce){.meter span{transition:none}}
+</style>
+</head>
+<body>
+<main class="widget" aria-label="Task list widget">
+<header class="header"><div class="heading"><h1 class="title" id="listTitle">Today Tasks</h1><span class="progress-label" id="progressLabel">0 of 0 done</span></div><div class="meter" role="progressbar" aria-label="Completed tasks" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="meterFill"></span></div></header>
+<form class="entry" id="addForm"><input id="newTask" placeholder="Add a task…" aria-label="New task" maxlength="500" autocomplete="off" required><button class="add" type="submit">+ Add</button></form>
+<nav class="tabs" aria-label="Filter tasks"><button type="button" class="tab" data-filter="all" aria-pressed="true">All</button><button type="button" class="tab" data-filter="open" aria-pressed="false">Open</button><button type="button" class="tab" data-filter="done" aria-pressed="false">Done</button></nav>
+<div class="list" id="taskScroll"><ul id="taskList" aria-label="Tasks"></ul><p class="empty" id="empty">Add your first task.</p></div>
+<footer class="footer"><span id="remaining">0 remaining</span><span id="saveStatus" role="status" aria-live="polite">Saved on this device</span></footer>
+</main>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), p=new URLSearchParams(location.search), preview=p.get('preview')==='1', root=document.documentElement;
+const color=(key,fallback)=>{const value=p.get(key);return /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback};
+const header=color('header','#203c62'),surface=color('bg','#ffffff'),accent=color('accent','#3075b8');
+function rgb(hex){return hex.slice(1).match(/../g).map(x=>parseInt(x,16))}
+function mix(a,b,t){let x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')}
+function luminance(h){return rgb(h).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0)}
+function contrast(h){return luminance(h)>.179?'#172638':'#ffffff'}
+const ink=contrast(surface), dark=ink==='#ffffff', muted=mix(surface,ink,.67);
+[['--header',header],['--headerInk',contrast(header)],['--surface',surface],['--accent',accent],['--accentInk',contrast(accent)],['--ink',ink],['--muted',muted],['--line',mix(surface,ink,.16)],['--field',mix(surface,ink,.045)],['--soft',mix(surface,ink,.11)]].forEach(([k,v])=>root.style.setProperty(k,v));
+const scale=Math.max(75,Math.min(150,Number(p.get('scale'))||100));root.style.setProperty('--unit',scale/100);
+const title=(p.get('title')||'Today Tasks').trim().slice(0,80)||'Today Tasks';$('listTitle').textContent=title;document.title=title+' · Desk Widgets';
+const supplied=p.get('list')||'default', listId=/^[a-z0-9_-]{1,80}$/i.test(supplied)?supplied:'default', key='desk-widgets:tasks:v1:'+listId;
+let filter='all', tasks=[], storageOk=true, editing=null;
+const genId=()=>Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>b.toString(16).padStart(2,'0')).join('');
+function clean(value){if(!Array.isArray(value))return [];let seen=new Set();return value.filter(x=>x&&typeof x.id==='string'&&typeof x.text==='string'&&!seen.has(x.id)&&seen.add(x.id)).slice(0,2000).map(x=>({id:x.id.slice(0,80),text:x.text.slice(0,500),done:x.done===true})).filter(x=>x.text.trim())}
+function read(){if(preview)return null;try{const raw=localStorage.getItem(key);storageOk=true;return raw===null?[]:clean(JSON.parse(raw))}catch(e){storageOk=false;return null}}
+function status(){const el=$('saveStatus');el.textContent=preview?'Demo only':storageOk?'Saved on this device':'Saving blocked by browser';el.classList.toggle('error',!storageOk&&!preview)}
+function persist(){if(!preview){try{localStorage.setItem(key,JSON.stringify(tasks));storageOk=true}catch(e){storageOk=false}}status()}
+function latest(){const data=read();if(data!==null)tasks=data}
+function change(fn){latest();fn(tasks);persist();render()}
+function render(){const ul=$('taskList');ul.replaceChildren();let done=tasks.filter(x=>x.done).length,percent=tasks.length?Math.round(done/tasks.length*100):0;$('progressLabel').textContent=done+' of '+tasks.length+' done';$('meterFill').style.width=percent+'%';document.querySelector('.meter').setAttribute('aria-valuenow',String(percent));$('remaining').textContent=(tasks.length-done)+' remaining';document.querySelectorAll('[data-filter]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.filter===filter)));let visible=tasks.filter(t=>filter==='all'||(filter==='done'?t.done:!t.done));$('empty').hidden=visible.length>0;$('empty').textContent=tasks.length===0?'Add your first task.':filter==='open'?'All caught up!':'No completed tasks.';
+for(const t of visible){const li=document.createElement('li');li.className='row'+(t.done?' done':'');const check=document.createElement('input');check.className='check';check.type='checkbox';check.checked=t.done;check.setAttribute('aria-label',(t.done?'Mark incomplete: ':'Complete: ')+t.text);check.addEventListener('change',()=>change(items=>{const x=items.find(x=>x.id===t.id);if(x)x.done=check.checked}));
+const label=document.createElement('span');label.className='task-text';label.textContent=t.text;label.role='button';label.tabIndex=0;label.setAttribute('aria-label','Edit task: '+t.text);label.title='Click to edit';const startEdit=()=>{if(editing)return;editing=t.id;const input=document.createElement('input');input.className='edit';input.value=t.text;input.maxLength=500;input.setAttribute('aria-label','Edit task');label.replaceWith(input);input.focus();input.select();let cancelled=false;const finish=()=>{if(editing!==t.id)return;editing=null;const value=input.value.trim();if(!cancelled&&value&&value!==t.text)change(items=>{const x=items.find(x=>x.id===t.id);if(x)x.text=value});else{latest();render()}};input.addEventListener('blur',finish,{once:true});input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();input.blur()}else if(e.key==='Escape'){cancelled=true;input.blur()}})};
+label.addEventListener('click',startEdit);label.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();startEdit()}});
+const del=document.createElement('button');del.type='button';del.className='remove';del.textContent='×';del.title='Delete task';del.setAttribute('aria-label','Delete task: '+t.text);del.addEventListener('click',()=>change(items=>{let i=items.findIndex(x=>x.id===t.id);if(i>=0)items.splice(i,1)}));li.append(check,label,del);ul.append(li)}
+status()
+}
+if(preview)tasks=[{id:'demo1',text:'Review today’s priorities',done:false},{id:'demo2',text:'Plan tomorrow',done:true}];else latest();
+$('addForm').addEventListener('submit',e=>{e.preventDefault();const input=$('newTask'),value=input.value.trim();if(!value)return;filter=filter==='done'?'all':filter;change(items=>{if(items.length<2000)items.push({id:genId(),text:value,done:false})});input.value='';input.focus()});
+document.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>{editing=null;latest();filter=b.dataset.filter;render()}));
+window.addEventListener('storage',e=>{if(!preview&&e.key===key&&!editing){latest();render()}});
+window.addEventListener('pageshow',()=>{if(!preview&&!editing){latest();render()}});
+render()
+})();
+</script>
+</body>
+</html>
