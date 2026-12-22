@@ -346,6 +346,17 @@
   }
   .header-tools{display:flex;flex-direction:column;gap:6px}
   .header-tools .tool-row button{font-size:13px;font-weight:700}
+  .header-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .header-field{display:flex;flex-direction:column;gap:3px;min-width:0;font-size:12px;font-weight:650;color:var(--side-soft)}
+  .header-field select{width:100%;min-width:0;min-height:32px;font-size:12px;padding:5px 3px}
+  .header-field input[type=color]{width:100%;height:34px;min-width:0;padding:2px}
+  .header-match{display:flex;align-items:center;gap:5px;color:var(--side-soft);font-size:12px;line-height:1.3}
+  .header-match input{accent-color:#f2b705}
+  .header-preview{min-height:64px;display:flex;align-items:center;justify-content:center;padding:9px;background:#fff;border-radius:7px;color:#263847;overflow:hidden;font-size:16px}
+  .header-preview .header-box{display:inline-block;max-width:100%;box-sizing:border-box;font-weight:700;line-height:1.18;overflow-wrap:anywhere;border:.09em solid #8a8f98;background:#f1f2f3;padding:.14em .38em;border-radius:.14em}
+  .header-tools .header-row{flex-wrap:wrap}
+  .header-tools .header-row button{flex:1 1 72px;white-space:normal}
+  @media(max-width:255px){.header-options{grid-template-columns:1fr}}
 
   /* College-ruled: spiral + legal get noticeably narrower lines,
      with slightly smaller text so baselines stay on the ruling. */
@@ -806,8 +817,8 @@ body.sidebar-open #quickRail{z-index:58}
 body[data-rail-collapsed="yes"]{--quick-w:24px}
 body[data-rail-collapsed="yes"] #leftRail{padding:1px;gap:0}
 body[data-rail-collapsed="yes"] #quickRail{display:none}
-body[data-rail-collapsed="yes"] #railActions{display:flex;margin-top:auto;padding:0;border-top:0}
-body[data-rail-collapsed="yes"] #railDensity{height:44px;min-width:0;font-size:25px;border-radius:5px}
+body[data-rail-collapsed="yes"] #railActions{display:flex;flex:1 1 0;min-height:0;padding:0;border-top:0;align-items:stretch}
+body[data-rail-collapsed="yes"] #railDensity{height:100%;min-height:0;min-width:0;flex:1 1 auto;font-size:25px;border-radius:5px}
 body[data-rail-collapsed="yes"] #railDensity span{line-height:1}
 body[data-short-rail="yes"][data-tool-labels="no"]{--tool-h:22px;--quick-icon:16px}
 body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top:2px}
@@ -939,12 +950,26 @@ body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top
         </div>
         <p class="tool-sub">Header border &amp; shading</p>
         <div class="header-tools">
+          <label class="header-field">Preset
+            <select id="headerPreset"><option value="custom">Custom</option><option value="classic">Classic</option><option value="pill">Rounded label</option><option value="accent">Left accent</option><option value="underline">Underline</option><option value="double">Double frame</option><option value="note">Shaded note</option><option value="raised">Raised card</option></select>
+          </label>
+          <div class="header-preview" aria-label="Header style preview"><span id="headerPreview" class="header-box">Header preview</span></div>
+          <div class="header-options">
+            <label class="header-field">Border color<input type="color" id="headerPick" value="#8a8f98" /></label>
+            <label class="header-field">Shading color<input type="color" id="headerFill" value="#8a8f98" /></label>
+            <label class="header-field">Border style<select id="headerBorder"><option value="solid">Solid</option><option value="dashed">Dashed</option><option value="dotted">Dotted</option><option value="double">Double</option><option value="left">Left accent</option><option value="bottom">Underline</option><option value="none">No border</option></select></label>
+            <label class="header-field">Thickness<select id="headerWeight"><option value="thin">Thin</option><option value="medium">Medium</option><option value="thick">Thick</option></select></label>
+            <label class="header-field">Corners<select id="headerCorners"><option value="square">Square</option><option value="soft" selected>Soft</option><option value="round">Rounded</option><option value="pill">Pill</option></select></label>
+            <label class="header-field">Shading<select id="headerShade"><option value="none">None</option><option value="light" selected>Light tint</option><option value="medium">Medium tint</option><option value="strong">Deep tint</option><option value="solid">Solid</option><option value="gradient">Gradient</option></select></label>
+            <label class="header-field">Padding<select id="headerPadding"><option value="tight">Tight</option><option value="normal" selected>Normal</option><option value="roomy">Roomy</option></select></label>
+            <label class="header-field">Shadow<select id="headerShadow"><option value="none">None</option><option value="soft">Soft</option><option value="raised">Raised</option><option value="offset">Offset</option></select></label>
+          </div>
+          <label class="header-match"><input id="headerMatch" type="checkbox" checked> Match shading to border</label>
           <div class="tool-row header-row">
-            <input type="color" id="headerPick" value="#8a8f98" aria-label="Header border and shading color" title="Header color" />
-            <button id="headerBoxBtn" type="button" title="Give the selected text (or current line) a border and shading that fit the text">Header box</button>
+            <button id="headerBoxBtn" type="button" title="Apply or update header border and shading">Apply style</button>
             <button id="headerBoxRemove" type="button" title="Remove the header border and shading">Remove</button>
           </div>
-          <p class="hint">Select a header (or click in its line), pick a color, then Header box. It fits the text and scales with its size.</p>
+          <p class="hint">Select a header or place the cursor on its line. Preview a style, then tap Apply style. Select an existing header to edit it.</p>
         </div>
         <div class="tool-row">
           <button type="button" data-cmd="justifyLeft" title="Align left" aria-label="Align left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 11h10M4 16h13"/></svg></button>
@@ -1183,7 +1208,7 @@ var els = {};
  "padPicker","newPad","title","addSticky","tools","status",
  "zoomOut","zoomIn","zoomLabel","backup","exportAll","restoreBtn","restoreFile",
  "deletePad","editor","page","stickies","sizeRange","sizeLabel","lengthRange","lengthLabel",
- "count","surfaceLabel","padLabel","fontSel","sizeSel","colorPick","bgPick","headerPick","headerBoxBtn","headerBoxRemove","iconBtn",
+ "count","surfaceLabel","padLabel","fontSel","sizeSel","colorPick","bgPick","headerPick","headerFill","headerBorder","headerWeight","headerCorners","headerShade","headerPadding","headerShadow","headerMatch","headerPreset","headerPreview","headerBoxBtn","headerBoxRemove","iconBtn",
  "iconFile","clearBtn","drawCanvas",
  "drawToggle","drawToggleLabel","drawColorPick","drawSize","drawSizeLabel",
  "drawUndo","drawClear"].forEach(function(id){ els[id] = document.getElementById(id); });
@@ -1771,9 +1796,11 @@ function refreshToolStates(){
     btns[i].setAttribute("aria-pressed", String(!!on));
   }
   if (els.headerBoxBtn) {
-    var inBox = !!enclosingHeaderBox();
+    var currentBox = enclosingHeaderBox();
+    var inBox = !!currentBox;
+    selectHeaderBox(currentBox);
     els.headerBoxBtn.classList.toggle("on", inBox);
-    els.headerBoxBtn.setAttribute("aria-pressed", String(inBox));
+    els.headerBoxBtn.textContent=inBox?"Update style":"Apply style";
   }
 }
 var cmdBtns = els.tools.querySelectorAll("[data-cmd]");
@@ -1812,11 +1839,12 @@ els.bgPick.addEventListener("input", function(){
    font-size matched to the largest text inside, so the box scales
    when the text size changes later. Inline styles + class save with
    the pad and survive Export/Restore like other formatting. */
-function tintOf(hex){
+function tintOf(hex, strength){
   var m = /^#?([0-9a-f]{6})$/i.exec(String(hex || ""));
   if (!m) return "#f1f2f3";
   var n = parseInt(m[1], 16);
-  function mix(c){ return Math.round(c * 0.14 + 255 * 0.86); }
+  var ratio = typeof strength === "number" ? strength : 0.14;
+  function mix(c){ return Math.round(c * ratio + 255 * (1-ratio)); }
   function part(c){ var v = mix(c).toString(16); return v.length === 1 ? "0" + v : v; }
   return "#" + part((n >> 16) & 255) + part((n >> 8) & 255) + part(n & 255);
 }
@@ -1859,10 +1887,79 @@ function syncHeaderBoxes(){
     if (max && Math.abs(max - inherited) > 0.5) box.style.fontSize = max + "px";
   }
 }
-function paintHeaderBox(box, color){
-  box.setAttribute("data-color", color);
-  box.style.borderColor = color;
-  box.style.backgroundColor = tintOf(color);
+var HEADER_DEFAULTS = {color:"#8a8f98",fill:"#8a8f98",match:true,border:"solid",weight:"thin",corners:"soft",shade:"light",padding:"normal",shadow:"none"};
+var HEADER_PRESETS = {
+  classic:{},pill:{corners:"pill",shade:"medium",padding:"roomy"},
+  accent:{border:"left",weight:"thick",corners:"soft",shade:"light",padding:"roomy"},
+  underline:{border:"bottom",weight:"medium",corners:"square",shade:"none",padding:"tight"},
+  double:{border:"double",weight:"thick",corners:"round",shade:"light",padding:"roomy"},
+  note:{border:"none",corners:"round",shade:"medium",padding:"roomy"},
+  raised:{corners:"round",shade:"gradient",shadow:"raised",padding:"roomy",weight:"thin"}
+};
+var HEADER_FIELDS = {color:"headerPick",fill:"headerFill",border:"headerBorder",weight:"headerWeight",corners:"headerCorners",shade:"headerShade",padding:"headerPadding",shadow:"headerShadow"};
+var lastHeaderBox = null;
+function getHeaderSettings(){
+  var out={match:els.headerMatch.checked};
+  Object.keys(HEADER_FIELDS).forEach(function(k){out[k]=els[HEADER_FIELDS[k]].value;});
+  return out;
+}
+function normalizeHeaderSettings(input){
+  var out=Object.assign({},HEADER_DEFAULTS);
+  if(!input || typeof input!=="object")return out;
+  Object.keys(HEADER_FIELDS).forEach(function(k){
+    var v=input[k],field=els[HEADER_FIELDS[k]];
+    if(k==="color"||k==="fill"){if(/^#[0-9a-f]{6}$/i.test(v||""))out[k]=v;}
+    else if(Array.from(field.options).some(function(o){return o.value===v;}))out[k]=v;
+  });
+  if(typeof input.match==="boolean")out.match=input.match;
+  return out;
+}
+function readHeaderSettings(box){
+  try {
+    var data=box.getAttribute("data-header-settings");
+    if(data)return normalizeHeaderSettings(JSON.parse(data));
+  } catch(e){}
+  var color=box.getAttribute("data-color")||HEADER_DEFAULTS.color;
+  return normalizeHeaderSettings({color:color,fill:color,match:true});
+}
+function setHeaderSettings(input,preset){
+  var cfg=normalizeHeaderSettings(input);
+  Object.keys(HEADER_FIELDS).forEach(function(k){els[HEADER_FIELDS[k]].value=cfg[k];});
+  els.headerMatch.checked=cfg.match;els.headerPreset.value=preset||"custom";updateHeaderPreview();
+}
+function paintHeaderBox(box,cfg){
+  var fill=cfg.match?cfg.color:cfg.fill;
+  var widths={thin:".09em",medium:".16em",thick:".25em"};
+  var radii={square:"0",soft:".14em",round:".45em",pill:"2em"};
+  var pads={tight:".05em .20em",normal:".14em .38em",roomy:".26em .65em"};
+  var shadows={none:"none",soft:"0 .12em .25em #0003",raised:"0 .23em .55em #0004",offset:".20em .20em 0 "+cfg.color+"70"};
+  var width=widths[cfg.weight]||widths.thin;
+  if(cfg.border==="double"&&cfg.weight==="thin")width=".22em";
+  box.setAttribute("data-color",cfg.color);
+  box.setAttribute("data-header-settings",JSON.stringify(cfg));
+  box.style.border="none";
+  if(cfg.border==="left")box.style.borderLeft=width+" solid "+cfg.color;
+  else if(cfg.border==="bottom")box.style.borderBottom=width+" solid "+cfg.color;
+  else if(cfg.border!=="none")box.style.border=width+" "+cfg.border+" "+cfg.color;
+  box.style.borderRadius=radii[cfg.corners]||radii.soft;
+  box.style.padding=pads[cfg.padding]||pads.normal;
+  box.style.boxShadow=shadows[cfg.shadow]||"none";
+  box.style.backgroundImage="none";
+  box.style.backgroundColor=cfg.shade==="none"?"transparent":cfg.shade==="solid"?fill:
+    tintOf(fill,cfg.shade==="medium"?.36:cfg.shade==="strong"?.68:.14);
+  if(cfg.shade==="gradient")box.style.backgroundImage="linear-gradient(135deg,"+tintOf(fill,.10)+","+tintOf(fill,.48)+")";
+}
+function updateHeaderPreview(){
+  var cfg=getHeaderSettings();
+  if(cfg.match)els.headerFill.value=cfg.color;
+  els.headerFill.disabled=cfg.match;
+  paintHeaderBox(els.headerPreview,getHeaderSettings());
+}
+function selectHeaderBox(box){
+  if(lastHeaderBox!==box){
+    lastHeaderBox=box;
+    if(box)setHeaderSettings(readHeaderSettings(box));
+  }
 }
 function unwrapHeaderBox(box){
   var parent = box.parentNode;
@@ -1887,17 +1984,13 @@ function unwrapHeaderBox(box){
 }
 function applyHeaderBox(){
   restoreSelection();
-  var color = els.headerPick.value || "#8a8f98";
+  var cfg = getHeaderSettings();
   var existing = enclosingHeaderBox();
   if (existing) {
-    /* same color again = toggle off; a new color recolors the box */
-    if ((existing.getAttribute("data-color") || "").toLowerCase() === color.toLowerCase()) {
-      unwrapHeaderBox(existing);
-    } else {
-      paintHeaderBox(existing, color);
-      refreshToolStates();
-      queueSave();
-    }
+    paintHeaderBox(existing,cfg);
+    syncHeaderBoxes();
+    refreshToolStates();
+    queueSave();
     return;
   }
   var sel = window.getSelection();
@@ -1928,7 +2021,7 @@ function applyHeaderBox(){
   }
   var box = document.createElement("span");
   box.className = "header-box";
-  paintHeaderBox(box, color);
+  paintHeaderBox(box, cfg);
   try {
     range.surroundContents(box);
   } catch (e) {
@@ -1957,11 +2050,20 @@ els.headerBoxRemove.addEventListener("click", function(){
   var box = enclosingHeaderBox();
   if (box) unwrapHeaderBox(box);
 });
-/* picking a new color while the cursor is in a header box recolors it live */
-els.headerPick.addEventListener("input", function(){
-  var box = enclosingHeaderBox();
-  if (box) { paintHeaderBox(box, els.headerPick.value); queueSave(); }
+/* Customize the preview first; Apply style updates the selected box without removing it. */
+els.headerPreset.addEventListener("change",function(){
+  var preset=els.headerPreset.value;
+  if(Object.prototype.hasOwnProperty.call(HEADER_PRESETS,preset)){
+    var chosen=getHeaderSettings();
+    setHeaderSettings(Object.assign({},HEADER_DEFAULTS,{color:chosen.color,fill:chosen.fill,match:chosen.match},HEADER_PRESETS[preset]),preset);
+  }
 });
+Object.keys(HEADER_FIELDS).forEach(function(k){
+  els[HEADER_FIELDS[k]].addEventListener("input",function(){els.headerPreset.value="custom";updateHeaderPreview();});
+  els[HEADER_FIELDS[k]].addEventListener("change",function(){els.headerPreset.value="custom";updateHeaderPreview();});
+});
+els.headerMatch.addEventListener("change",function(){els.headerPreset.value="custom";updateHeaderPreview();});
+setHeaderSettings(HEADER_DEFAULTS,"classic");
 
 /* ---------- drawing: pen, pencil, marker, eraser ----------
    Ink lives on a canvas over the page. In draw mode the canvas
