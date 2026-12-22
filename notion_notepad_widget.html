@@ -777,7 +777,7 @@ body.quick-dark #paperScrollThumb{background:#8297a7;border-color:#a1b4c3}
 #railDensity:hover,#railDensity:focus-visible{border-color:#268dc3;background:var(--quick-hover)}
 #railDensity:active{box-shadow:inset 0 0 0 2px #268dc3}
 #railDensity span{pointer-events:none}
-body[data-rail-narrow="yes"] #railDensity,body[data-rail-label-available="no"] #railDensity{display:none}
+/* The collapse button stays available in every iframe width. */
 #quickPop{overscroll-behavior:contain;z-index:54;overflow-x:hidden}
 #quickPop strong{display:block;margin:0 0 5px;font-size:12px}
 #quickPop .qgrid{grid-template-columns:repeat(auto-fit,minmax(68px,1fr))}
@@ -801,7 +801,14 @@ body{height:100%;max-height:none}
 #quickRail [data-advanced="draw"].drawing-on::after{content:"";position:absolute;right:3px;top:3px;width:6px;height:6px;border-radius:50%;background:#e3b326}
 #quickRail button{position:relative}
 body.sidebar-open #quickRail{z-index:58}
-body[data-rail-label-available="no"] #railActions{display:none}
+/* Focused writing mode: keep only a slim, clickable bottom chevron.
+   Expanded rail dimensions and icon sizing remain unchanged. */
+body[data-rail-collapsed="yes"]{--quick-w:24px}
+body[data-rail-collapsed="yes"] #leftRail{padding:1px;gap:0}
+body[data-rail-collapsed="yes"] #quickRail{display:none}
+body[data-rail-collapsed="yes"] #railActions{display:flex;margin-top:auto;padding:0;border-top:0}
+body[data-rail-collapsed="yes"] #railDensity{height:44px;min-width:0;font-size:25px;border-radius:5px}
+body[data-rail-collapsed="yes"] #railDensity span{line-height:1}
 body[data-short-rail="yes"][data-tool-labels="no"]{--tool-h:22px;--quick-icon:16px}
 body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top:2px}
 </style>
@@ -1098,7 +1105,7 @@ body[data-short-rail="yes"] .quick-group+.quick-group{margin-top:2px;padding-top
 <button type="button" data-quick="pad" data-advanced="pad" title="Pad" aria-label="Pad" aria-expanded="false" aria-controls="section-pad-body"><svg class="flat-icon" aria-hidden="true"><use href="#icon-pad"></use></svg><span>Pad</span></button>
 </div>
 </nav>
-<div id="railActions"><button id="railDensity" type="button" aria-pressed="false" aria-label="Show tool labels" title="Show tool labels"><span aria-hidden="true">»</span></button>
+<div id="railActions"><button id="railDensity" type="button" aria-expanded="true" aria-controls="quickRail" aria-label="Collapse toolbar" title="Collapse toolbar"><span aria-hidden="true">«</span></button>
 </div>
 </aside>
 <div id="quickPop" role="dialog" aria-label="Notebook tool options" hidden></div>
@@ -2599,8 +2606,8 @@ window.addEventListener("beforeunload", saveNow);
   }
   density.addEventListener('mousedown',function(e){e.preventDefault();});
   density.addEventListener('click',function(){
-    densityPref=document.body.dataset.toolLabels==='yes'?'compact':'expanded';
-    writePadPref('quick-density-v6',densityPref);close();fitFrame();
+    densityPref=document.body.dataset.railCollapsed==='yes'?'expanded':'compact';
+    writePadPref('quick-density-v6',densityPref);close();closePanel();fitFrame();
   });
   function fitFrame(){
     var w=document.documentElement.clientWidth,h=document.body.clientHeight-parseFloat(getComputedStyle(document.body).paddingBottom||0);
@@ -2611,14 +2618,16 @@ window.addEventListener("beforeunload", saveNow);
     var narrow=w<210;
     var columns=narrow?1:2;
     var fullHeight=7*(Math.max(37,43*ui)+1)+menu+34;
-    var labels=!narrow&&w>=260&&(densityPref==='expanded'||(densityPref==='auto'&&h>=fullHeight));
+    var collapsed=densityPref==='compact';
+    var labels=!collapsed&&!narrow&&w>=260&&(densityPref==='expanded'||(densityPref==='auto'&&h>=fullHeight));
     document.body.dataset.railNarrow=narrow?'yes':'no';
     document.body.dataset.shortRail=h<235&&!narrow?'yes':'no';
     document.body.dataset.railLabelAvailable=w>=260?'yes':'no';
-    density.setAttribute('aria-pressed',String(!labels));
-    density.setAttribute('aria-label',labels?'Use compact toolbar':'Show tool labels');
-    density.title=labels?'Use compact toolbar':'Show tool labels';
-    density.firstElementChild.textContent=labels?'«':'»';
+    document.body.dataset.railCollapsed=collapsed?'yes':'no';
+    density.setAttribute('aria-expanded',String(!collapsed));
+    density.setAttribute('aria-label',collapsed?'Expand toolbar':'Collapse toolbar');
+    density.title=collapsed?'Expand toolbar':'Collapse toolbar';
+    density.firstElementChild.textContent=collapsed?'»':'«';
     document.body.style.setProperty('--ui',ui.toFixed(4));
     document.body.style.setProperty('--rail-cols',columns);
     document.body.dataset.toolLabels=labels?'yes':'no';
