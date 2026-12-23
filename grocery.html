@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>Desk Widgets · Grocery & Meal Planner</title>
 <style>
 :root{--navy:#203c62;--blue:#3075b8;--teal:#148478;--ink:#253641;--sub:#617485;--line:#d8e4ec;--soft:#f1f6fa;--white:#fff;--surface:#f4f7fa;--header-ink:#fff}
@@ -27,10 +27,73 @@ body[data-theme=midnight]{--navy:#243747;--blue:#528ac0;--teal:#148478}body[data
 @media(max-width:520px){body{padding:8px}main{gap:10px}.header{padding:13px 12px 10px}.header-icon{width:32px;height:32px;font-size:19px}.header-title{gap:8px}.header h1,.header h2{font-size:18px}.category{padding:10px 9px}.category h3{font-size:13px}.category .mini-count{display:none}.list{padding:0 8px}.item{gap:5px}.check{width:19px;height:19px;flex-basis:19px}.delete{width:20px}.entry{padding:9px 8px}.entry input{padding:8px 6px}.add{width:31px}.meal-list{padding:0 11px}.meal-row{grid-template-columns:91px minmax(0,1fr);gap:6px;padding:8px 0}.day{font-size:13px}.meal{padding:9px 8px}.count{font-size:12px}.footer{padding:7px 10px}}
 @media(max-width:320px){body{padding:3px}.header-icon{display:none}.header{padding:10px 9px}.category .pencil{display:none}.category h3{font-size:12px}.item-text{font-size:13px}.item{gap:4px}.entry{gap:3px;padding:7px 5px}.entry input{font-size:16px}.add{width:25px}.meal-row{grid-template-columns:78px minmax(0,1fr)}.day{gap:4px;font-size:12px}.day-mark{width:6px;height:6px}.count{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.meter span{transition:none}}
+
+/* Pantry planner: independent shopping cards and calendar-style meal rows. */
+body{
+ --panel:#fff;--surface:#f4f7fa;--ink:#263b48;--sub:#607485;--line:#d8e4ec;--soft:#f1f6fa;
+ --title:#203c62;--blue:#3075b8;--teal:#148478;--button:#3075b8;--button-ink:#fff;--fresh-bg:#eaf6f0;--fresh-ink:#246b55;
+ --pantry-bg:#fdf2df;--pantry-ink:#886029;--meter-track:#dfebef;--meter-fill:#319d86;
+ --muted-item:#758797;--placeholder:#677d8e;--checkbox:#8ca4b4;--check-ink:#fff;--danger:#a03b44;
+ --footer:#f7fafc;--hover:#e9f0f6;--shadow:0 6px 20px #203c620b;--icon-bg:#e7f3f0;--meal-icon-bg:#e8effb;--chip:#edf3f8;
+}
+body[data-theme=navy]{--title:#203c62}
+body[data-theme=mint]{--title:#216e63;--button:#238577;--blue:#238577;--icon-bg:#dff4eb;--meal-icon-bg:#e1f3f0;--meter-fill:#238577}
+body[data-theme=red]{--title:#a93243;--button:#a93243;--blue:#a93243;--teal:#ad5b46;--icon-bg:#fce8e7;--meal-icon-bg:#fbe9e8;--meter-fill:#bd5e50}
+body[data-theme=midnight]{
+ color-scheme:dark;--surface:#111923;--panel:#1b2735;--white:#1b2735;--ink:#ecf3f8;--sub:#a9bbcb;--line:#35485b;--soft:#243446;
+ --title:#e9f2f9;--blue:#93c7f2;--teal:#65c9ac;--button:#3975a6;--button-ink:#fff;
+ --fresh-bg:#203c3a;--fresh-ink:#a1decd;--pantry-bg:#403829;--pantry-ink:#f2d49a;--meter-track:#334557;--meter-fill:#65c9ac;
+ --muted-item:#a3b4c4;--placeholder:#a2b4c5;--checkbox:#7d96ad;--check-ink:#142c27;--danger:#f3a5af;
+ --footer:#182431;--hover:#2b4258;--shadow:0 6px 16px #0003;--icon-bg:#25453f;--meal-icon-bg:#283c53;--chip:#2b3c4f;
+}
+body{background:var(--surface);color:var(--ink)}
+.widget{background:var(--panel);box-shadow:var(--shadow);border-radius:16px}
+.header,.meal-header,body[data-theme] .meal-header{background:var(--panel);color:var(--title);padding:15px 16px 11px;gap:9px}
+.header .count{background:var(--chip);color:var(--sub);font-size:12px;padding:5px 9px;border-radius:20px;opacity:1}
+.header-icon{background:var(--icon-bg);border-radius:10px}
+.meal-header .header-icon{background:var(--meal-icon-bg)}
+.meter{background:var(--meter-track);height:5px;margin-top:1px}
+.meter span{background:var(--meter-fill)}
+.grocery-grid{padding:0 12px 12px;gap:10px}
+.grocery-column,.grocery-column+.grocery-column{border:1px solid var(--line);border-radius:11px;overflow:hidden;background:var(--panel)}
+.category{background:var(--fresh-bg);padding:11px 10px;color:var(--fresh-ink);border-bottom:1px solid var(--line)}
+.category h3{color:var(--fresh-ink)}
+.grocery-column:nth-child(2) .category{background:var(--pantry-bg)}
+.grocery-column:nth-child(2) .category h3{color:var(--pantry-ink)}
+.category .mini-count{color:inherit;opacity:.86}
+.list{scrollbar-color:var(--checkbox) transparent;padding-inline:10px}
+.item{border-bottom:1px dashed var(--line)}
+.check{border-color:var(--checkbox);background:var(--panel);border-radius:50%}
+.check:checked:after{border-color:var(--check-ink)}
+.item.done .item-text{color:var(--muted-item)}
+.delete{color:var(--sub)}.delete:hover{background:var(--hover);color:var(--danger)}
+.entry{padding:10px}
+.entry input,.inline-edit,.meal{background:var(--soft);color:var(--ink);border-color:var(--line)}
+.entry input::placeholder,.meal::placeholder{color:var(--placeholder)}
+.add{background:var(--button);color:var(--button-ink)}
+.footer{background:var(--footer);border-color:var(--line)}
+.quiet-button:hover{background:var(--hover)}
+.meal-list{padding:1px 12px 12px;display:flex;flex-direction:column;gap:7px}
+.meal-row,.meal-row:last-child{grid-template-columns:105px minmax(0,1fr);gap:8px;padding:6px 7px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.day{background:var(--chip);border-radius:7px;min-height:42px;padding:7px 8px;font-size:14px;color:var(--ink)}
+.day-mark{width:8px;height:22px;border-radius:4px;flex:none}
+.meal{background:var(--soft);border:1px solid transparent;border-radius:7px;min-height:41px;padding:9px 9px}
+.meal:hover{border-color:var(--line)}.meal:focus{border-color:var(--blue);background:var(--panel)}
+.title-edit,.category .title-edit{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.appearance-strip{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:8px 10px}
+.theme-picker{display:flex;gap:5px;align-items:center;flex-wrap:wrap}
+.theme-picker>span{font-size:12px;font-weight:650;color:var(--sub);margin-right:3px}
+.theme-picker button{width:auto;height:auto;min-height:29px;display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:7px;padding:5px 7px;background:var(--panel);box-shadow:none;color:var(--ink);font-size:12px;font-weight:650}
+.theme-picker button::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--swatch);border:1px solid var(--line);display:block;flex:none}
+.theme-picker button[aria-pressed=true]{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue);background:var(--soft)}
+.preview-note{justify-content:flex-end}
+@media(max-width:520px){.header,.meal-header,body[data-theme] .meal-header{padding:12px 10px 10px}.header .count{padding:4px 6px;font-size:11px}.grocery-grid{padding:0 7px 9px;gap:6px}.category{padding:10px 7px}.list{padding-inline:7px}.entry{padding:8px 7px}.meal-list{padding:0 7px 9px;gap:5px}.meal-row,.meal-row:last-child{grid-template-columns:89px minmax(0,1fr);gap:5px;padding:4px}.day{font-size:13px;padding:6px 5px;gap:5px}.day-mark{width:6px;height:20px}.meal{padding:8px 6px}.theme-picker button{padding:5px 6px;gap:4px}.appearance-strip{padding:6px}.theme-picker>span{display:none}}
+@media(max-width:320px){.grocery-grid{gap:5px;padding-inline:5px}.category{padding-inline:5px}.entry{padding-inline:5px}.meal-row,.meal-row:last-child{grid-template-columns:76px minmax(0,1fr)}.day{font-size:12px;gap:4px}.day-mark{width:5px}.theme-picker button{padding:4px 5px;font-size:11px}.theme-picker button::before{width:9px;height:9px}}
 </style>
 </head>
 <body data-theme="navy">
 <main aria-label="Grocery and meal planner">
+<div class="appearance-strip"><div class="theme-picker" role="group" aria-label="Color theme"><span>Theme</span><button type="button" style="--swatch:#203c62" data-theme-button="navy" aria-label="Navy theme" title="Navy">Navy</button><button type="button" style="--swatch:#216e63" data-theme-button="mint" aria-label="Mint theme" title="Mint">Mint</button><button type="button" style="--swatch:#bf3843" data-theme-button="red" aria-label="Red theme" title="Red">Red</button><button type="button" style="--swatch:#344957" data-theme-button="midnight" aria-label="Midnight theme" title="Midnight">Midnight</button></div></div>
 <section class="widget" aria-label="Grocery list">
 <header class="header"><div class="header-line"><div class="header-title"><div class="header-icon" aria-hidden="true">🛒</div><h1><button type="button" class="heading-button" data-rename="groceryTitle"><span id="groceryTitle">Grocery list</span><span class="pencil" aria-hidden="true">✎</span></button></h1></div><span class="count" id="groceryCount">0 of 0 checked</span></div><div class="meter" role="progressbar" aria-label="Grocery items checked" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="groceryMeter"></span></div></header>
 <div class="grocery-grid">
@@ -44,7 +107,7 @@ body[data-theme=midnight]{--navy:#243747;--blue:#528ac0;--teal:#148478}body[data
 <div class="meal-list" id="meals"></div>
 <footer class="footer"><span id="saveStatus" role="status" aria-live="polite">Saved on this device</span><button class="quiet-button" type="button" id="clearMeals">Clear week</button></footer>
 </section>
-<div class="preview-note"><div class="theme-picker"><span>Theme</span><button type="button" style="--swatch:#203c62" data-theme-button="navy" aria-label="Navy theme" title="Navy"></button><button type="button" style="--swatch:#216e63" data-theme-button="mint" aria-label="Mint theme" title="Mint"></button><button type="button" style="--swatch:#bf3843" data-theme-button="red" aria-label="Red theme" title="Red"></button><button type="button" style="--swatch:#344957" data-theme-button="midnight" aria-label="Midnight theme" title="Midnight"></button></div><button type="button" class="quiet-button" id="clearDemo">Start with blank lists</button></div>
+<div class="preview-note"><button type="button" class="quiet-button" id="clearDemo">Start with blank lists</button></div>
 </main>
 <script>
 (()=>{
